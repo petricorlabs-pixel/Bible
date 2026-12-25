@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Scripture Shorts Studio — EN Protestant &amp; ES Catholic (9:16 Animator)</title>
+  <title>Scripture Shorts Studio v2 — EN Protestant &amp; ES Catholic (9:16 Animator)</title>
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -21,9 +21,7 @@
       darkMode: 'class',
       theme: {
         extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif'],
-          },
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
         },
       },
     };
@@ -70,6 +68,11 @@
       aspect-ratio: 9 / 16;
       box-shadow: 0 28px 70px -16px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.12);
     }
+
+    .studio-locked {
+      opacity: 0.52;
+      pointer-events: none;
+    }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 font-sans min-h-screen flex flex-col selection:bg-amber-500/30 overflow-x-hidden">
@@ -99,21 +102,21 @@
         </div>
         <div>
           <h1 class="text-sm sm:text-base font-bold tracking-tight text-white leading-tight">
-            Scripture Shorts Studio
+            Scripture Shorts Studio <span class="text-[11px] font-mono text-amber-400">v2</span>
           </h1>
           <p class="text-[11px] text-slate-400 leading-tight">
-            1080×1920 Vertical Animator • EN Protestant (66 Books) &amp; ES Catholic (73 Books) • YT Safe Margins
+            1080×1920 Vertical Animator • EN Protestant (66) &amp; ES Catholic (73) • Auto-Rollover &amp; Audio Mux
           </p>
         </div>
       </div>
 
-      <!-- 1-Click Channel Switcher + Export -->
+      <!-- Channel Switcher + Export -->
       <div class="flex items-center gap-2 flex-wrap">
-        <div class="flex items-center bg-slate-950 p-1 rounded-xl border border-slate-800" role="group" aria-label="Channel Switcher">
-          <button data-channel="en_prot" class="channel-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">
+        <div id="channelSwitcherWrap" class="flex items-center bg-slate-950 p-1 rounded-xl border border-slate-800" role="group" aria-label="Channel Switcher">
+          <button data-channel="en_prot" class="channel-btn lockable px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">
             EN Protestant (66)
           </button>
-          <button data-channel="es_cath" class="channel-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">
+          <button data-channel="es_cath" class="channel-btn lockable px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">
             ES Catholic (73)
           </button>
         </div>
@@ -129,10 +132,10 @@
   </header>
 
   <!-- Floating Toast Banner -->
-  <div id="toastBanner" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-slate-900/95 border border-amber-500/40 text-xs sm:text-sm text-slate-100 shadow-2xl backdrop-blur-md flex items-center gap-2.5">
-    <span id="toastDot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
-    <span id="toastText">Ready</span>
-    <button id="cancelExportBtn" class="hidden ml-2 px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-xs font-semibold text-white transition-colors">Cancel</button>
+  <div id="toastBanner" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-slate-900/95 border border-amber-500/40 text-xs sm:text-sm text-slate-100 shadow-2xl backdrop-blur-md flex items-center gap-2.5 max-w-[92vw]">
+    <span id="toastDot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
+    <span id="toastText" class="truncate">Ready</span>
+    <button id="cancelExportBtn" class="hidden ml-2 px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-xs font-semibold text-white transition-colors shrink-0">Cancel</button>
   </div>
 
   <!-- Main Studio Layout -->
@@ -160,41 +163,46 @@
       </div>
     </section>
 
-    <!-- RIGHT SIDEBAR: Sequential Verse Engine & Visual Controls -->
-    <aside class="w-full lg:w-[440px] xl:w-[470px] shrink-0 flex flex-col gap-3.5">
+    <!-- RIGHT SIDEBAR -->
+    <aside class="w-full lg:w-[445px] xl:w-[475px] shrink-0 flex flex-col gap-3.5">
 
-      <!-- Card 1: Sequential Tracker & Public API Fetcher -->
-      <div class="bg-slate-900/80 border border-slate-800/80 rounded-2xl p-4 flex flex-col gap-3">
+      <!-- Card 1: Sequential Tracker & Source Engine -->
+      <div id="cardPassage" class="bg-slate-900/80 border border-slate-800/80 rounded-2xl p-4 flex flex-col gap-3">
         <div class="flex items-center justify-between">
-          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Sequential Passage &amp; API</h2>
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Sequential Passage &amp; Source</h2>
           <span id="canonBadge" class="text-[11px] font-semibold text-amber-400">EN • 66 Books</span>
+        </div>
+
+        <!-- Spanish Catholic Honesty / Verification Notice -->
+        <div id="catholicNotice" class="hidden rounded-xl bg-amber-500/10 border border-amber-500/35 px-3 py-2 text-[11px] text-amber-200 leading-relaxed">
+          <strong class="text-amber-300">Verified Catholic Text Mode:</strong> Free public APIs mainly serve Protestant Spanish editions. Load or paste a verified Catholic chapter (e.g., <em>Torres Amat</em>, <em>Biblia de Jerusalén</em>, or <em>Nácar-Colunga</em>) into the Chapter Buffer below so <strong>Queue Next</strong> chunks it cleanly across all 73 books.
         </div>
 
         <!-- Book + Episode -->
         <div class="grid grid-cols-12 gap-2">
           <div class="col-span-8">
             <label class="block text-[10px] uppercase tracking-wide text-slate-400 mb-1">Book</label>
-            <select id="bookSelect" class="w-full bg-slate-950 border border-slate-700/80 rounded-xl px-2.5 py-2 text-xs text-slate-100 focus:outline-none focus:border-amber-400"></select>
+            <select id="bookSelect" class="lockable w-full bg-slate-950 border border-slate-700/80 rounded-xl px-2.5 py-2 text-xs text-slate-100 focus:outline-none focus:border-amber-400"></select>
           </div>
           <div class="col-span-4">
             <label class="block text-[10px] uppercase tracking-wide text-slate-400 mb-1">Episode #</label>
-            <input id="epInput" type="number" min="1" value="1" class="w-full bg-slate-950 border border-slate-700/80 rounded-xl px-2.5 py-2 text-xs font-mono text-amber-300 focus:outline-none focus:border-amber-400" />
+            <input id="epInput" type="number" min="1" value="1" class="lockable w-full bg-slate-950 border border-slate-700/80 rounded-xl px-2.5 py-2 text-xs font-mono text-amber-300 focus:outline-none focus:border-amber-400" />
           </div>
         </div>
 
-        <!-- Chapter, Start Verse, Count, Translation -->
+        <!-- Chapter, Start Verse, Count, Source -->
         <div class="grid grid-cols-12 gap-2">
           <div class="col-span-3">
             <label class="block text-[10px] uppercase tracking-wide text-slate-400 mb-1">Chapter</label>
-            <input id="chapInput" type="number" min="1" value="1" class="w-full bg-slate-950 border border-slate-700/80 rounded-xl px-2 py-1.5 text-xs font-mono text-slate-100 focus:outline-none focus:border-amber-400" />
+            <input id="chapInput" type="number" min="1" value="1" class="lockable w-full bg-slate-950 border border-slate-700/80 rounded-xl px-2 py-1.5 text-xs font-mono text-slate-100 focus:outline-none focus:border-amber-400" />
           </div>
           <div class="col-span-3">
             <label class="block text-[10px] uppercase tracking-wide text-slate-400 mb-1">Start V.</label>
-            <input id="startVInput" type="number" min="1" value="1" class="w-full bg-slate-950 border border-slate-700/80 rounded-xl px-2 py-1.5 text-xs font-mono text-slate-100 focus:outline-none focus:border-amber-400" />
+            <input id="startVInput" type="number" min="1" value="1" class="lockable w-full bg-slate-950 border border-slate-700/80 rounded-xl px-2 py-1.5 text-xs font-mono text-slate-100 focus:outline-none focus:border-amber-400" />
           </div>
           <div class="col-span-2">
             <label class="block text-[10px] uppercase tracking-wide text-slate-400 mb-1">Count</label>
-            <select id="countSelect" class="w-full bg-slate-950 border border-slate-700/80 rounded-xl px-1.5 py-1.5 text-xs font-mono text-slate-100 focus:outline-none focus:border-amber-400">
+            <select id="countSelect" class="lockable w-full bg-slate-950 border border-slate-700/80 rounded-xl px-1.5 py-1.5 text-xs font-mono text-slate-100 focus:outline-none focus:border-amber-400">
               <option value="1">1</option>
               <option value="2">2</option>
               <option value="3">3</option>
@@ -203,54 +211,76 @@
             </select>
           </div>
           <div class="col-span-4">
-            <label class="block text-[10px] uppercase tracking-wide text-slate-400 mb-1">API Source</label>
-            <select id="transSelect" class="w-full bg-slate-950 border border-slate-700/80 rounded-xl px-2 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-amber-400"></select>
+            <label class="block text-[10px] uppercase tracking-wide text-slate-400 mb-1">Source</label>
+            <select id="transSelect" class="lockable w-full bg-slate-950 border border-slate-700/80 rounded-xl px-2 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-amber-400"></select>
           </div>
         </div>
 
-        <!-- Fetch & Queue Buttons -->
+        <!-- Chapter Buffer Import (Essential for ES Catholic 73-book sequential batching, optional for EN) -->
+        <div id="chapterBufferWrap" class="rounded-xl bg-slate-950/80 border border-slate-800 p-2.5 flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <span id="chapterBufferStatus" class="text-[11px] font-medium text-slate-300">Chapter Buffer: empty</span>
+            <div class="flex items-center gap-2">
+              <label class="lockable cursor-pointer text-[11px] text-amber-400 hover:text-amber-300 font-semibold">
+                Load Chapter .txt
+                <input id="importChapterInput" type="file" accept=".txt,.md" class="hidden" />
+              </label>
+              <button id="togglePasteChapterBtn" type="button" class="lockable text-[11px] text-sky-400 hover:text-sky-300 font-medium">
+                Paste Chapter
+              </button>
+            </div>
+          </div>
+          <div id="pasteChapterPanel" class="hidden flex-col gap-1.5">
+            <textarea id="chapterBufferTextarea" rows="3" placeholder="Paste numbered verses for this entire chapter (e.g. '1 En el principio...' on each line), then click Slice." class="lockable w-full bg-slate-900 border border-slate-700/80 rounded-lg p-2 text-[11px] text-slate-100 focus:outline-none focus:border-amber-400"></textarea>
+            <button id="saveChapterBufferBtn" type="button" class="lockable self-end px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] font-semibold">
+              Load Buffer &amp; Slice
+            </button>
+          </div>
+        </div>
+
+        <!-- Load / Fetch & Transactional Queue Next -->
         <div class="grid grid-cols-2 gap-2">
-          <button id="fetchApiBtn" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 active:scale-95 text-slate-950 font-semibold text-xs shadow-md shadow-sky-500/20 transition-all">
+          <button id="fetchApiBtn" class="lockable inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 active:scale-95 text-slate-950 font-semibold text-xs shadow-md shadow-sky-500/20 transition-all">
             <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
             </svg>
-            <span>Fetch from API</span>
+            <span id="fetchBtnLabel">Fetch from API</span>
           </button>
 
-          <button id="nextQueueBtn" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-semibold text-xs transition-all">
+          <button id="nextQueueBtn" class="lockable inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-semibold text-xs transition-all">
             <span>Done &amp; Queue Next →</span>
           </button>
         </div>
 
-        <!-- Passage Hook Title & Next CTA -->
+        <!-- Passage Hook Title & End CTA -->
         <div class="grid grid-cols-2 gap-2">
           <div>
             <label class="block text-[10px] uppercase tracking-wide text-slate-400 mb-1">Hook Title (Optional)</label>
-            <input id="hookInput" type="text" placeholder="e.g. Day 1 of Creation" class="w-full bg-slate-950 border border-slate-700/80 rounded-xl px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-amber-400" />
+            <input id="hookInput" type="text" placeholder="e.g. Day 1 of Creation" class="lockable w-full bg-slate-950 border border-slate-700/80 rounded-xl px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-amber-400" />
           </div>
           <div>
             <label class="block text-[10px] uppercase tracking-wide text-slate-400 mb-1">End CTA Line</label>
-            <input id="ctaInput" type="text" placeholder="Next: Genesis 1:6–10 →" class="w-full bg-slate-950 border border-slate-700/80 rounded-xl px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-amber-400" />
+            <input id="ctaInput" type="text" placeholder="Next: Genesis 1:6–10 →" class="lockable w-full bg-slate-950 border border-slate-700/80 rounded-xl px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-amber-400" />
           </div>
         </div>
 
-        <!-- Editable Verses Box -->
+        <!-- Editable Active Short Verses -->
         <div>
           <div class="flex items-center justify-between mb-1">
             <label class="text-[10px] uppercase tracking-wide text-slate-400">
-              Verses (1 per line • Wrap <span class="text-amber-400 font-mono">*words*</span> for accent)
+              Active Verses (1 per line • Wrap <span class="text-amber-400 font-mono">*words*</span> for accent)
             </label>
-            <label class="cursor-pointer text-[11px] text-sky-400 hover:text-sky-300 font-medium">
-              Import .txt
+            <label class="lockable cursor-pointer text-[11px] text-sky-400 hover:text-sky-300 font-medium">
+              Import Short .txt
               <input id="importTxtInput" type="file" accept=".txt,.md" class="hidden" />
             </label>
           </div>
-          <textarea id="versesTextarea" rows="5" class="w-full bg-slate-950 border border-slate-700/80 rounded-xl p-2.5 text-xs leading-relaxed text-slate-100 focus:outline-none focus:border-amber-400 resize-y font-sans"></textarea>
+          <textarea id="versesTextarea" rows="5" class="lockable w-full bg-slate-950 border border-slate-700/80 rounded-xl p-2.5 text-xs leading-relaxed text-slate-100 focus:outline-none focus:border-amber-400 resize-y font-sans"></textarea>
         </div>
       </div>
 
       <!-- Card 2: Playback, Timeline, Slide Jump & Speed -->
-      <div class="bg-slate-900/80 border border-slate-800/80 rounded-2xl p-4 flex flex-col gap-3">
+      <div id="cardPlayback" class="bg-slate-900/80 border border-slate-800/80 rounded-2xl p-4 flex flex-col gap-3">
         <div class="flex items-center justify-between">
           <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Playback &amp; Timeline</h2>
           <span class="text-xs font-mono text-slate-300">
@@ -260,16 +290,16 @@
           </span>
         </div>
 
-        <input id="timelineScrubber" type="range" min="0" max="100" step="0.05" value="0" class="studio-scrubber w-full" aria-label="Animation Timeline" />
+        <input id="timelineScrubber" type="range" min="0" max="100" step="0.05" value="0" class="lockable studio-scrubber w-full" aria-label="Animation Timeline" />
 
         <div class="flex items-center gap-2">
-          <button id="playPauseBtn" class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 font-semibold text-sm shadow-lg shadow-amber-500/20 transition-all">
+          <button id="playPauseBtn" class="lockable flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 font-semibold text-sm shadow-lg shadow-amber-500/20 transition-all">
             <svg id="playIcon" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
             <svg id="pauseIcon" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" /></svg>
             <span id="playPauseLabel">Pause</span>
           </button>
 
-          <button id="restartBtn" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 border border-slate-700/70 text-sm font-medium transition-all">
+          <button id="restartBtn" class="lockable inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 border border-slate-700/70 text-sm font-medium transition-all">
             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
             </svg>
@@ -277,43 +307,40 @@
           </button>
         </div>
 
-        <!-- Slide / Verse Jump Pills -->
         <div>
           <div class="text-[11px] font-medium text-slate-400 mb-1.5">Jump to Verse / Slide</div>
           <div id="stepPills" class="flex flex-wrap gap-1.5"></div>
         </div>
 
-        <!-- Speed Selector -->
         <div>
           <div class="text-[11px] font-medium text-slate-400 mb-1.5">Playback Speed</div>
           <div class="grid grid-cols-7 gap-1 bg-slate-950/60 p-1 rounded-xl border border-slate-800">
-            <button data-speed="0.5" class="speed-btn py-1 text-[11px] font-medium rounded-lg transition-all">0.5x</button>
-            <button data-speed="0.75" class="speed-btn py-1 text-[11px] font-medium rounded-lg transition-all">0.75x</button>
-            <button data-speed="1" class="speed-btn py-1 text-[11px] font-medium rounded-lg transition-all">1x</button>
-            <button data-speed="1.25" class="speed-btn py-1 text-[11px] font-medium rounded-lg transition-all">1.25x</button>
-            <button data-speed="1.5" class="speed-btn py-1 text-[11px] font-medium rounded-lg transition-all">1.5x</button>
-            <button data-speed="2" class="speed-btn py-1 text-[11px] font-medium rounded-lg transition-all">2x</button>
-            <button data-speed="3" class="speed-btn py-1 text-[11px] font-medium rounded-lg transition-all">3x</button>
+            <button data-speed="0.5" class="speed-btn lockable py-1 text-[11px] font-medium rounded-lg transition-all">0.5x</button>
+            <button data-speed="0.75" class="speed-btn lockable py-1 text-[11px] font-medium rounded-lg transition-all">0.75x</button>
+            <button data-speed="1" class="speed-btn lockable py-1 text-[11px] font-medium rounded-lg transition-all">1x</button>
+            <button data-speed="1.25" class="speed-btn lockable py-1 text-[11px] font-medium rounded-lg transition-all">1.25x</button>
+            <button data-speed="1.5" class="speed-btn lockable py-1 text-[11px] font-medium rounded-lg transition-all">1.5x</button>
+            <button data-speed="2" class="speed-btn lockable py-1 text-[11px] font-medium rounded-lg transition-all">2x</button>
+            <button data-speed="3" class="speed-btn lockable py-1 text-[11px] font-medium rounded-lg transition-all">3x</button>
           </div>
         </div>
       </div>
 
       <!-- Card 3: 7 Themes, Vibrant Ink Swatches & Fonts -->
-      <div class="bg-slate-900/80 border border-slate-800/80 rounded-2xl p-4 flex flex-col gap-3.5">
+      <div id="cardStyle" class="bg-slate-900/80 border border-slate-800/80 rounded-2xl p-4 flex flex-col gap-3.5">
         <div>
           <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Background Theme (7 Styles)</h2>
           <div class="grid grid-cols-2 gap-1.5">
-            <button data-theme="matte" class="theme-btn px-2.5 py-2 text-xs font-medium rounded-xl border transition-all">Matte Black Vibrant</button>
-            <button data-theme="parchment" class="theme-btn px-2.5 py-2 text-xs font-medium rounded-xl border transition-all">Aged Beige Parchment</button>
-            <button data-theme="midnight" class="theme-btn px-2.5 py-2 text-xs font-medium rounded-xl border transition-all">Midnight Cathedral</button>
-            <button data-theme="rubric" class="theme-btn px-2.5 py-2 text-xs font-medium rounded-xl border transition-all">Rubric Ivory Linen</button>
-            <button data-theme="moss" class="theme-btn px-2.5 py-2 text-xs font-medium rounded-xl border transition-all">Monastery Moss</button>
-            <button data-theme="obsidian" class="theme-btn px-2.5 py-2 text-xs font-medium rounded-xl border transition-all">Obsidian &amp; Gold</button>
-            <button data-theme="sandstone" class="theme-btn col-span-2 px-2.5 py-2 text-xs font-medium rounded-xl border transition-all">Warm Sandstone</button>
+            <button data-theme="matte" class="theme-btn lockable px-2.5 py-2 text-xs font-medium rounded-xl border transition-all">Matte Black Vibrant</button>
+            <button data-theme="parchment" class="theme-btn lockable px-2.5 py-2 text-xs font-medium rounded-xl border transition-all">Aged Beige Parchment</button>
+            <button data-theme="midnight" class="theme-btn lockable px-2.5 py-2 text-xs font-medium rounded-xl border transition-all">Midnight Cathedral</button>
+            <button data-theme="rubric" class="theme-btn lockable px-2.5 py-2 text-xs font-medium rounded-xl border transition-all">Rubric Ivory Linen</button>
+            <button data-theme="moss" class="theme-btn lockable px-2.5 py-2 text-xs font-medium rounded-xl border transition-all">Monastery Moss</button>
+            <button data-theme="obsidian" class="theme-btn lockable px-2.5 py-2 text-xs font-medium rounded-xl border transition-all">Obsidian &amp; Gold</button>
+            <button data-theme="sandstone" class="theme-btn lockable col-span-2 px-2.5 py-2 text-xs font-medium rounded-xl border transition-all">Warm Sandstone</button>
           </div>
         </div>
 
-        <!-- Vibrant Ink Accent Swatches -->
         <div class="border-t border-slate-800 pt-3">
           <div class="flex items-center justify-between mb-2">
             <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Vibrant Accent Ink</h2>
@@ -322,11 +349,10 @@
           <div id="accentSwatches" class="grid grid-cols-7 gap-2"></div>
         </div>
 
-        <!-- Typography Controls -->
         <div class="border-t border-slate-800 pt-3 grid grid-cols-2 gap-2">
           <div>
             <label class="block text-[10px] uppercase tracking-wide text-slate-400 mb-1">Header Font</label>
-            <select id="headerFontSelect" class="w-full bg-slate-950 border border-slate-700/80 rounded-xl px-2 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-amber-400">
+            <select id="headerFontSelect" class="lockable w-full bg-slate-950 border border-slate-700/80 rounded-xl px-2 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-amber-400">
               <option value="Cinzel">Cinzel (Monumental)</option>
               <option value="Playfair Display">Playfair Display</option>
               <option value="Cormorant Garamond">Cormorant Garamond</option>
@@ -335,7 +361,7 @@
           </div>
           <div>
             <label class="block text-[10px] uppercase tracking-wide text-slate-400 mb-1">Scripture Font</label>
-            <select id="bodyFontSelect" class="w-full bg-slate-950 border border-slate-700/80 rounded-xl px-2 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-amber-400">
+            <select id="bodyFontSelect" class="lockable w-full bg-slate-950 border border-slate-700/80 rounded-xl px-2 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-amber-400">
               <option value="Lora">Lora (Classic Readable)</option>
               <option value="Marck Script">Marck Script (Calligraphy)</option>
               <option value="Dancing Script">Dancing Script (Brush)</option>
@@ -349,34 +375,32 @@
           </div>
         </div>
 
-        <!-- Font Size & Matte All-Accent Mode -->
         <div class="flex items-center justify-between gap-3">
           <div class="flex-1">
             <div class="flex justify-between text-[10px] uppercase tracking-wide text-slate-400 mb-1">
               <span>Verse Size</span>
-              <span id="fontSizeVal" class="font-mono text-amber-300">40px</span>
+              <span id="fontSizeVal" class="font-mono text-amber-300">38px</span>
             </div>
-            <input id="fontSizeSlider" type="range" min="30" max="54" step="2" value="40" class="studio-scrubber w-full" />
+            <input id="fontSizeSlider" type="range" min="30" max="54" step="2" value="38" class="lockable studio-scrubber w-full" />
           </div>
-          <button id="fullAccentBtn" class="shrink-0 px-2.5 py-2 rounded-xl border text-[11px] font-semibold transition-all" title="Render entire verse text in the vibrant ink color (like your matte-black reference)">
+          <button id="fullAccentBtn" class="lockable shrink-0 px-2.5 py-2 rounded-xl border text-[11px] font-semibold transition-all" title="Render entire verse text in the vibrant ink color">
             All-Ink: OFF
           </button>
         </div>
 
-        <!-- Studio Toggles -->
         <div class="border-t border-slate-800 pt-3 flex flex-col gap-2">
-          <button id="penToggleBtn" class="w-full flex items-center justify-between px-3.5 py-2 rounded-xl border text-xs font-medium transition-all">
+          <button id="penToggleBtn" class="lockable w-full flex items-center justify-between px-3.5 py-2 rounded-xl border text-xs font-medium transition-all">
             <span>Show Gold Fountain Pen (No Hand)</span>
             <span id="penToggleState" class="text-[11px] font-bold px-2 py-0.5 rounded-md">ON</span>
           </button>
 
-          <button id="safeZoneToggleBtn" class="w-full flex items-center justify-between px-3.5 py-2 rounded-xl border text-xs font-medium transition-all">
+          <button id="safeZoneToggleBtn" class="lockable w-full flex items-center justify-between px-3.5 py-2 rounded-xl border text-xs font-medium transition-all">
             <span>YT Shorts Safe-Zone Overlay</span>
             <span id="safeZoneToggleState" class="text-[11px] font-bold px-2 py-0.5 rounded-md">ON</span>
           </button>
 
-          <button id="soundToggleBtn" class="w-full flex items-center justify-between px-3.5 py-2 rounded-xl border text-xs font-medium transition-all">
-            <span>Fountain Pen Scratch SFX</span>
+          <button id="soundToggleBtn" class="lockable w-full flex items-center justify-between px-3.5 py-2 rounded-xl border text-xs font-medium transition-all">
+            <span>Fountain Pen Scratch SFX (Included in Export)</span>
             <span id="soundToggleState" class="text-[11px] font-bold px-2 py-0.5 rounded-md">OFF</span>
           </button>
         </div>
@@ -390,8 +414,8 @@
             <span id="exportFormatBadge" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 font-mono font-semibold">MP4</span>
           </div>
           <div class="grid grid-cols-2 gap-1.5 bg-slate-950/60 p-1 rounded-xl border border-slate-800">
-            <button data-res="1080p" class="res-btn py-1.5 text-xs font-semibold rounded-lg transition-all">1080p (1080×1920)</button>
-            <button data-res="720p" class="res-btn py-1.5 text-xs font-medium rounded-lg transition-all">720p (720×1280)</button>
+            <button data-res="1080p" class="res-btn lockable py-1.5 text-xs font-semibold rounded-lg transition-all">1080p (1080×1920)</button>
+            <button data-res="720p" class="res-btn lockable py-1.5 text-xs font-medium rounded-lg transition-all">720p (720×1280)</button>
           </div>
         </div>
 
@@ -399,7 +423,7 @@
           <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
           </svg>
-          <span id="exportBtnLabel">Export Video (30fps)</span>
+          <span id="exportBtnLabel">Export Video (30fps + Audio)</span>
         </button>
 
         <div id="exportProgressWrap" class="hidden w-full bg-slate-800 rounded-full h-2 overflow-hidden">
@@ -407,7 +431,7 @@
         </div>
 
         <p class="text-[11px] text-slate-400 text-center leading-snug">
-          Auto-hides YT Safe-Zone overlay during 30fps recording • Prefers H.264 MP4
+          Auto-hides Safe-Zone • Muxes audio track (SFX or silent bed) • Keep tab visible while recording
         </p>
       </div>
     </aside>
@@ -434,144 +458,111 @@
       const ctx = canvas.getContext('2d');
 
       /* =========================================================================
-       * 2. COMPLETE CANON BOOK LISTS (66 PROTESTANT EN / 73 CATHOLIC ES)
+       * 2. CANON BOOK LISTS WITH EXACT CHAPTER COUNTS
        * ========================================================================= */
       const BOOKS_PROTESTANT_EN = [
-        { name: 'Genesis', id: 1 }, { name: 'Exodus', id: 2 }, { name: 'Leviticus', id: 3 },
-        { name: 'Numbers', id: 4 }, { name: 'Deuteronomy', id: 5 }, { name: 'Joshua', id: 6 },
-        { name: 'Judges', id: 7 }, { name: 'Ruth', id: 8 }, { name: '1 Samuel', id: 9 },
-        { name: '2 Samuel', id: 10 }, { name: '1 Kings', id: 11 }, { name: '2 Kings', id: 12 },
-        { name: '1 Chronicles', id: 13 }, { name: '2 Chronicles', id: 14 }, { name: 'Ezra', id: 15 },
-        { name: 'Nehemiah', id: 16 }, { name: 'Esther', id: 17 }, { name: 'Job', id: 18 },
-        { name: 'Psalms', id: 19 }, { name: 'Proverbs', id: 20 }, { name: 'Ecclesiastes', id: 21 },
-        { name: 'Song of Solomon', id: 22 }, { name: 'Isaiah', id: 23 }, { name: 'Jeremiah', id: 24 },
-        { name: 'Lamentations', id: 25 }, { name: 'Ezekiel', id: 26 }, { name: 'Daniel', id: 27 },
-        { name: 'Hosea', id: 28 }, { name: 'Joel', id: 29 }, { name: 'Amos', id: 30 },
-        { name: 'Obadiah', id: 31 }, { name: 'Jonah', id: 32 }, { name: 'Micah', id: 33 },
-        { name: 'Nahum', id: 34 }, { name: 'Habakkuk', id: 35 }, { name: 'Zephaniah', id: 36 },
-        { name: 'Haggai', id: 37 }, { name: 'Zechariah', id: 38 }, { name: 'Malachi', id: 39 },
-        { name: 'Matthew', id: 40 }, { name: 'Mark', id: 41 }, { name: 'Luke', id: 42 },
-        { name: 'John', id: 43 }, { name: 'Acts', id: 44 }, { name: 'Romans', id: 45 },
-        { name: '1 Corinthians', id: 46 }, { name: '2 Corinthians', id: 47 }, { name: 'Galatians', id: 48 },
-        { name: 'Ephesians', id: 49 }, { name: 'Philippians', id: 50 }, { name: 'Colossians', id: 51 },
-        { name: '1 Thessalonians', id: 52 }, { name: '2 Thessalonians', id: 53 }, { name: '1 Timothy', id: 54 },
-        { name: '2 Timothy', id: 55 }, { name: 'Titus', id: 56 }, { name: 'Philemon', id: 57 },
-        { name: 'Hebrews', id: 58 }, { name: 'James', id: 59 }, { name: '1 Peter', id: 60 },
-        { name: '2 Peter', id: 61 }, { name: '1 John', id: 62 }, { name: '2 John', id: 63 },
-        { name: '3 John', id: 64 }, { name: 'Jude', id: 65 }, { name: 'Revelation', id: 66 },
+        { name: 'Genesis', ch: 50 }, { name: 'Exodus', ch: 40 }, { name: 'Leviticus', ch: 27 },
+        { name: 'Numbers', ch: 36 }, { name: 'Deuteronomy', ch: 34 }, { name: 'Joshua', ch: 24 },
+        { name: 'Judges', ch: 21 }, { name: 'Ruth', ch: 4 }, { name: '1 Samuel', ch: 31 },
+        { name: '2 Samuel', ch: 24 }, { name: '1 Kings', ch: 22 }, { name: '2 Kings', ch: 25 },
+        { name: '1 Chronicles', ch: 29 }, { name: '2 Chronicles', ch: 36 }, { name: 'Ezra', ch: 10 },
+        { name: 'Nehemiah', ch: 13 }, { name: 'Esther', ch: 10 }, { name: 'Job', ch: 42 },
+        { name: 'Psalms', ch: 150 }, { name: 'Proverbs', ch: 31 }, { name: 'Ecclesiastes', ch: 12 },
+        { name: 'Song of Solomon', ch: 8 }, { name: 'Isaiah', ch: 66 }, { name: 'Jeremiah', ch: 52 },
+        { name: 'Lamentations', ch: 5 }, { name: 'Ezekiel', ch: 48 }, { name: 'Daniel', ch: 12 },
+        { name: 'Hosea', ch: 14 }, { name: 'Joel', ch: 3 }, { name: 'Amos', ch: 9 },
+        { name: 'Obadiah', ch: 1 }, { name: 'Jonah', ch: 4 }, { name: 'Micah', ch: 7 },
+        { name: 'Nahum', ch: 3 }, { name: 'Habakkuk', ch: 3 }, { name: 'Zephaniah', ch: 3 },
+        { name: 'Haggai', ch: 2 }, { name: 'Zechariah', ch: 14 }, { name: 'Malachi', ch: 4 },
+        { name: 'Matthew', ch: 28 }, { name: 'Mark', ch: 16 }, { name: 'Luke', ch: 24 },
+        { name: 'John', ch: 21 }, { name: 'Acts', ch: 28 }, { name: 'Romans', ch: 16 },
+        { name: '1 Corinthians', ch: 16 }, { name: '2 Corinthians', ch: 13 }, { name: 'Galatians', ch: 6 },
+        { name: 'Ephesians', ch: 6 }, { name: 'Philippians', ch: 4 }, { name: 'Colossians', ch: 4 },
+        { name: '1 Thessalonians', ch: 5 }, { name: '2 Thessalonians', ch: 3 }, { name: '1 Timothy', ch: 6 },
+        { name: '2 Timothy', ch: 4 }, { name: 'Titus', ch: 3 }, { name: 'Philemon', ch: 1 },
+        { name: 'Hebrews', ch: 13 }, { name: 'James', ch: 5 }, { name: '1 Peter', ch: 5 },
+        { name: '2 Peter', ch: 3 }, { name: '1 John', ch: 5 }, { name: '2 John', ch: 1 },
+        { name: '3 John', ch: 1 }, { name: 'Jude', ch: 1 }, { name: 'Revelation', ch: 22 },
       ];
 
       const BOOKS_CATHOLIC_ES = [
-        { name: 'Génesis', id: 1 }, { name: 'Éxodo', id: 2 }, { name: 'Levítico', id: 3 },
-        { name: 'Números', id: 4 }, { name: 'Deuteronomio', id: 5 }, { name: 'Josué', id: 6 },
-        { name: 'Jueces', id: 7 }, { name: 'Rut', id: 8 }, { name: '1 Samuel', id: 9 },
-        { name: '2 Samuel', id: 10 }, { name: '1 Reyes', id: 11 }, { name: '2 Reyes', id: 12 },
-        { name: '1 Crónicas', id: 13 }, { name: '2 Crónicas', id: 14 }, { name: 'Esdras', id: 15 },
-        { name: 'Nehemías', id: 16 }, { name: 'Tobías', id: 68, deut: true }, { name: 'Judit', id: 69, deut: true },
-        { name: 'Ester', id: 17 }, { name: '1 Macabeos', id: 74, deut: true }, { name: '2 Macabeos', id: 75, deut: true },
-        { name: 'Job', id: 18 }, { name: 'Salmos', id: 19 }, { name: 'Proverbios', id: 20 },
-        { name: 'Eclesiastés', id: 21 }, { name: 'Cantar de los Cantares', id: 22 },
-        { name: 'Sabiduría', id: 70, deut: true }, { name: 'Eclesiástico (Sirácide)', id: 71, deut: true },
-        { name: 'Isaías', id: 23 }, { name: 'Jeremías', id: 24 }, { name: 'Lamentaciones', id: 25 },
-        { name: 'Baruc', id: 72, deut: true }, { name: 'Ezequiel', id: 26 }, { name: 'Daniel', id: 27 },
-        { name: 'Oseas', id: 28 }, { name: 'Joel', id: 29 }, { name: 'Amós', id: 30 },
-        { name: 'Abdías', id: 31 }, { name: 'Jonás', id: 32 }, { name: 'Miqueas', id: 33 },
-        { name: 'Nahúm', id: 34 }, { name: 'Habacuc', id: 35 }, { name: 'Sofonías', id: 36 },
-        { name: 'Hageo', id: 37 }, { name: 'Zacarías', id: 38 }, { name: 'Malaquías', id: 39 },
-        { name: 'Mateo', id: 40 }, { name: 'Marcos', id: 41 }, { name: 'Lucas', id: 42 },
-        { name: 'Juan', id: 43 }, { name: 'Hechos', id: 44 }, { name: 'Romanos', id: 45 },
-        { name: '1 Corintios', id: 46 }, { name: '2 Corintios', id: 47 }, { name: 'Gálatas', id: 48 },
-        { name: 'Efesios', id: 49 }, { name: 'Filipenses', id: 50 }, { name: 'Colosenses', id: 51 },
-        { name: '1 Tesalonicenses', id: 52 }, { name: '2 Tesalonicenses', id: 53 }, { name: '1 Timoteo', id: 54 },
-        { name: '2 Timoteo', id: 55 }, { name: 'Tito', id: 56 }, { name: 'Filemón', id: 57 },
-        { name: 'Hebreos', id: 58 }, { name: 'Santiago', id: 59 }, { name: '1 Pedro', id: 60 },
-        { name: '2 Pedro', id: 61 }, { name: '1 Juan', id: 62 }, { name: '2 Juan', id: 63 },
-        { name: '3 Juan', id: 64 }, { name: 'Judas', id: 65 }, { name: 'Apocalipsis', id: 66 },
+        { name: 'Génesis', ch: 50 }, { name: 'Éxodo', ch: 40 }, { name: 'Levítico', ch: 27 },
+        { name: 'Números', ch: 36 }, { name: 'Deuteronomio', ch: 34 }, { name: 'Josué', ch: 24 },
+        { name: 'Jueces', ch: 21 }, { name: 'Rut', ch: 4 }, { name: '1 Samuel', ch: 31 },
+        { name: '2 Samuel', ch: 24 }, { name: '1 Reyes', ch: 22 }, { name: '2 Reyes', ch: 25 },
+        { name: '1 Crónicas', ch: 29 }, { name: '2 Crónicas', ch: 36 }, { name: 'Esdras', ch: 10 },
+        { name: 'Nehemías', ch: 13 }, { name: 'Tobías', ch: 14, deut: true }, { name: 'Judit', ch: 16, deut: true },
+        { name: 'Ester', ch: 16 }, { name: '1 Macabeos', ch: 16, deut: true }, { name: '2 Macabeos', ch: 15, deut: true },
+        { name: 'Job', ch: 42 }, { name: 'Salmos', ch: 150 }, { name: 'Proverbios', ch: 31 },
+        { name: 'Eclesiastés', ch: 12 }, { name: 'Cantar de los Cantares', ch: 8 },
+        { name: 'Sabiduría', ch: 19, deut: true }, { name: 'Eclesiástico (Sirácide)', ch: 51, deut: true },
+        { name: 'Isaías', ch: 66 }, { name: 'Jeremías', ch: 52 }, { name: 'Lamentaciones', ch: 5 },
+        { name: 'Baruc', ch: 6, deut: true }, { name: 'Ezequiel', ch: 48 }, { name: 'Daniel', ch: 14 },
+        { name: 'Oseas', ch: 14 }, { name: 'Joel', ch: 4 }, { name: 'Amós', ch: 9 },
+        { name: 'Abdías', ch: 1 }, { name: 'Jonás', ch: 4 }, { name: 'Miqueas', ch: 7 },
+        { name: 'Nahúm', ch: 3 }, { name: 'Habacuc', ch: 3 }, { name: 'Sofonías', ch: 3 },
+        { name: 'Hageo', ch: 2 }, { name: 'Zacarías', ch: 14 }, { name: 'Malaquías', ch: 3 },
+        { name: 'Mateo', ch: 28 }, { name: 'Marcos', ch: 16 }, { name: 'Lucas', ch: 24 },
+        { name: 'Juan', ch: 21 }, { name: 'Hechos', ch: 28 }, { name: 'Romanos', ch: 16 },
+        { name: '1 Corintios', ch: 16 }, { name: '2 Corintios', ch: 13 }, { name: 'Gálatas', ch: 6 },
+        { name: 'Efesios', ch: 6 }, { name: 'Filipenses', ch: 4 }, { name: 'Colosenses', ch: 4 },
+        { name: '1 Tesalonicenses', ch: 5 }, { name: '2 Tesalonicenses', ch: 3 }, { name: '1 Timoteo', ch: 6 },
+        { name: '2 Timoteo', ch: 4 }, { name: 'Tito', ch: 3 }, { name: 'Filemón', ch: 1 },
+        { name: 'Hebreos', ch: 13 }, { name: 'Santiago', ch: 5 }, { name: '1 Pedro', ch: 5 },
+        { name: '2 Pedro', ch: 3 }, { name: '1 Juan', ch: 5 }, { name: '2 Juan', ch: 1 },
+        { name: '3 Juan', ch: 1 }, { name: 'Judas', ch: 1 }, { name: 'Apocalipsis', ch: 22 },
       ];
 
       /* =========================================================================
        * 3. 7 VISUAL THEMES & 7 VIBRANT INK SWATCHES
        * ========================================================================= */
       const ACCENTS = [
-        { key: 'orange',   name: 'Electric Orange',    hex: '#ff7b00' },
-        { key: 'cyan',     name: 'Bright Cyan',        hex: '#22d3ee' },
-        { key: 'green',    name: 'High-Viz Green',     hex: '#a3e635' },
-        { key: 'red',      name: 'Crimson Red',        hex: '#ff3b5c' },
-        { key: 'blue',     name: 'Royal Sky Blue',     hex: '#38bdf8' },
-        { key: 'yellow',   name: 'Warm Gold / Yellow', hex: '#facc15' },
-        { key: 'burgundy', name: 'Liturgical Burgundy',hex: '#9f1239' },
+        { key: 'orange',   name: 'Electric Orange',     hex: '#ff7b00' },
+        { key: 'cyan',     name: 'Bright Cyan',         hex: '#22d3ee' },
+        { key: 'green',    name: 'High-Viz Green',      hex: '#a3e635' },
+        { key: 'red',      name: 'Crimson Red',         hex: '#ff3b5c' },
+        { key: 'blue',     name: 'Royal Sky Blue',      hex: '#38bdf8' },
+        { key: 'yellow',   name: 'Warm Gold / Yellow',  hex: '#facc15' },
+        { key: 'burgundy', name: 'Liturgical Burgundy', hex: '#9f1239' },
       ];
 
       const THEMES = {
         matte: {
-          isDark: true,
-          bg: '#242424',
-          ink: '#f3f4f6',
-          muted: '#9ca3af',
-          badgeBg: 'rgba(255, 255, 255, 0.06)',
-          badgeBorder: 'rgba(255, 255, 255, 0.16)',
-          divider: 'rgba(255, 255, 255, 0.16)',
+          isDark: true, bg: '#242424', ink: '#f3f4f6', muted: '#9ca3af',
+          badgeBg: 'rgba(255, 255, 255, 0.06)', badgeBorder: 'rgba(255, 255, 255, 0.16)',
         },
         parchment: {
-          isDark: false,
-          bg: '#f4ebd9',
-          ink: '#2b2118',
-          muted: '#6b5742',
-          badgeBg: 'rgba(139, 30, 63, 0.08)',
-          badgeBorder: 'rgba(139, 30, 63, 0.28)',
-          divider: 'rgba(139, 105, 62, 0.35)',
+          isDark: false, bg: '#f4ebd9', ink: '#2b2118', muted: '#6b5742',
+          badgeBg: 'rgba(139, 30, 63, 0.08)', badgeBorder: 'rgba(139, 30, 63, 0.28)',
         },
         midnight: {
-          isDark: true,
-          bg: '#0f172a',
-          ink: '#f8fafc',
-          muted: '#94a3b8',
-          badgeBg: 'rgba(234, 179, 8, 0.12)',
-          badgeBorder: 'rgba(234, 179, 8, 0.36)',
-          divider: 'rgba(234, 179, 8, 0.30)',
+          isDark: true, bg: '#0f172a', ink: '#f8fafc', muted: '#94a3b8',
+          badgeBg: 'rgba(234, 179, 8, 0.12)', badgeBorder: 'rgba(234, 179, 8, 0.36)',
         },
         rubric: {
-          isDark: false,
-          bg: '#faf7f2',
-          ink: '#1c1917',
-          muted: '#57534e',
-          badgeBg: 'rgba(185, 28, 28, 0.08)',
-          badgeBorder: 'rgba(185, 28, 28, 0.30)',
-          divider: 'rgba(185, 28, 28, 0.28)',
+          isDark: false, bg: '#faf7f2', ink: '#1c1917', muted: '#57534e',
+          badgeBg: 'rgba(185, 28, 28, 0.08)', badgeBorder: 'rgba(185, 28, 28, 0.30)',
         },
         moss: {
-          isDark: true,
-          bg: '#16221c',
-          ink: '#f3efe6',
-          muted: '#9cb3a6',
-          badgeBg: 'rgba(134, 239, 172, 0.10)',
-          badgeBorder: 'rgba(134, 239, 172, 0.30)',
-          divider: 'rgba(134, 239, 172, 0.25)',
+          isDark: true, bg: '#16221c', ink: '#f3efe6', muted: '#9cb3a6',
+          badgeBg: 'rgba(134, 239, 172, 0.10)', badgeBorder: 'rgba(134, 239, 172, 0.30)',
         },
         obsidian: {
-          isDark: true,
-          bg: '#0a0a0c',
-          ink: '#ffffff',
-          muted: '#a1a1aa',
-          badgeBg: 'rgba(212, 175, 55, 0.12)',
-          badgeBorder: 'rgba(212, 175, 55, 0.42)',
-          divider: 'rgba(212, 175, 55, 0.36)',
+          isDark: true, bg: '#0a0a0c', ink: '#ffffff', muted: '#a1a1aa',
+          badgeBg: 'rgba(212, 175, 55, 0.12)', badgeBorder: 'rgba(212, 175, 55, 0.42)',
         },
         sandstone: {
-          isDark: false,
-          bg: '#e7dfd1',
-          ink: '#292524',
-          muted: '#57534e',
-          badgeBg: 'rgba(154, 52, 18, 0.09)',
-          badgeBorder: 'rgba(154, 52, 18, 0.30)',
-          divider: 'rgba(120, 90, 60, 0.30)',
+          isDark: false, bg: '#e7dfd1', ink: '#292524', muted: '#57534e',
+          badgeBg: 'rgba(154, 52, 18, 0.09)', badgeBorder: 'rgba(154, 52, 18, 0.30)',
         },
       };
 
       /* =========================================================================
-       * 4. DEFAULT CHANNEL PROFILES (SAVED INDEPENDENTLY IN LOCALSTORAGE)
+       * 4. CHANNEL PROFILES & CHAPTER CACHE
        * ========================================================================= */
-      const STORAGE_KEY = 'scripture_shorts_studio_v1';
+      const STORAGE_KEY = 'scripture_shorts_studio_v2';
+      // In-memory cache of fetched EN chapters: key -> [{ verse: number, text: string }]
+      const chapterApiCache = new Map();
 
       function getDefaultProfiles() {
         return {
@@ -581,6 +572,7 @@
             bookIdx: 0,
             chapter: 1,
             startVerse: 1,
+            endVerse: 3,
             verseCount: 5,
             translation: 'web',
             theme: 'matte',
@@ -591,10 +583,11 @@
             fullAccent: true,
             hookTitle: 'Day 1 of Creation',
             ctaLine: 'Next: Genesis 1:6–10 →',
+            chapterBuffer: [],
             versesText:
-              '1 Tap *Fetch from API* above to load *Genesis 1:1–5* live, or paste any verses here.\n' +
-              '2 Wrap key words in *asterisks* to highlight them in your vibrant accent color.\n' +
-              '3 Toggle *All-Ink* for the bold matte-black look, or switch fonts & themes anytime.',
+              '1 Click *Fetch from API* above to load *Genesis 1:1–5* (WEB public domain).\n' +
+              '2 Punctuation stays glued cleanly: *light*, *day*, and "*word*".\n' +
+              '3 Click *Done & Queue Next* after export to roll across chapters automatically.',
           },
           es_cath: {
             channelHandle: '@LaBibliaEnOrden',
@@ -602,8 +595,9 @@
             bookIdx: 0,
             chapter: 1,
             startVerse: 1,
+            endVerse: 3,
             verseCount: 5,
-            translation: 'RV1960',
+            translation: 'buffer',
             theme: 'parchment',
             accent: 'burgundy',
             headerFont: 'Cinzel',
@@ -612,10 +606,11 @@
             fullAccent: false,
             hookTitle: 'El Primer Día de la Creación',
             ctaLine: 'Siguiente: Génesis 1:6–10 →',
+            chapterBuffer: [],
             versesText:
-              '1 Pulsa *Fetch from API* arriba para cargar *Génesis 1:1–5* o pega tus versículos aquí.\n' +
-              '2 Envuelve palabras clave en *asteriscos* para resaltarlas con tu tinta vibrante.\n' +
-              '3 Disfruta la *caligrafía* sobre pergamino beige o cambia de estilo en un clic.',
+              '1 Carga o pega tu capítulo católico verificado en *Chapter Buffer* arriba.\n' +
+              '2 Los signos españoles se unen bien: ¿*Dónde*? ¡*Amén*!, sin espacios extra.\n' +
+              '3 Usa *Done & Queue Next* para dividir 3–5 versículos en orden por los 73 libros.',
           },
         };
       }
@@ -646,6 +641,7 @@
         soundEnabled: false,
         isPlaying: true,
         isExporting: false,
+        exportPausedByTab: false,
         currentTime: 0,
         totalDuration: 0,
         lastFrameTs: 0,
@@ -657,38 +653,34 @@
         textureKey: '',
       };
 
-      function prof() {
-        return profiles[state.activeChannel];
-      }
-
-      function getBooks() {
-        return state.activeChannel === 'en_prot' ? BOOKS_PROTESTANT_EN : BOOKS_CATHOLIC_ES;
-      }
-
-      function getAccentHex() {
-        const found = ACCENTS.find((a) => a.key === prof().accent);
-        return found ? found.hex : '#ff7b00';
-      }
+      const prof = () => profiles[state.activeChannel];
+      const getBooks = () => (state.activeChannel === 'en_prot' ? BOOKS_PROTESTANT_EN : BOOKS_CATHOLIC_ES);
+      const getAccentHex = () => (ACCENTS.find((a) => a.key === prof().accent) || ACCENTS[0]).hex;
 
       function saveProfiles() {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(profiles));
-        } catch {
-          // Ignore storage quota / private mode errors
-        }
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(profiles)); } catch {}
       }
 
       /* =========================================================================
-       * 5. WEB AUDIO API PROCEDURAL FOUNTAIN-PEN SCRATCH SFX
+       * 5. WEB AUDIO ENGINE WITH EXPORT STREAM MUXING (SFX OR SILENT TRACK)
        * ========================================================================= */
       const penAudio = {
-        ctx: null, gainNode: null, filterNode: null, ready: false,
+        ctx: null,
+        gainNode: null,
+        filterNode: null,
+        destNode: null, // MediaStreamAudioDestinationNode for MediaRecorder
+        ready: false,
+
         init() {
-          if (this.ready) return;
+          if (this.ready) {
+            if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+            return;
+          }
           try {
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
             if (!AudioCtx) return;
             this.ctx = new AudioCtx();
+
             const len = this.ctx.sampleRate * 2;
             const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
             const data = buf.getChannelData(0);
@@ -712,31 +704,49 @@
             this.gainNode = this.ctx.createGain();
             this.gainNode.gain.value = 0;
 
+            this.destNode = this.ctx.createMediaStreamDestination();
+
+            // Silent keep-alive carrier so exported stream always carries a valid audio track
+            const silentOsc = this.ctx.createOscillator();
+            const silentGain = this.ctx.createGain();
+            silentGain.gain.value = 0.00001;
+            silentOsc.connect(silentGain);
+            silentGain.connect(this.destNode);
+            silentOsc.start();
+
             src.connect(this.filterNode);
             this.filterNode.connect(this.gainNode);
+            // Send to both speakers (live preview) and MediaRecorder destination
             this.gainNode.connect(this.ctx.destination);
+            this.gainNode.connect(this.destNode);
             src.start();
             this.ready = true;
           } catch (err) {
-            console.warn('Web Audio skipped:', err);
+            console.warn('Web Audio init skipped:', err);
           }
         },
+
+        getExportAudioTracks() {
+          this.init();
+          return this.destNode ? this.destNode.stream.getAudioTracks() : [];
+        },
+
         update(isWriting, velocity) {
           if (!this.ready || !this.ctx || !this.gainNode) return;
           const now = this.ctx.currentTime;
-          if (!state.soundEnabled || !state.isPlaying || !isWriting) {
+          if (!state.soundEnabled || !state.isPlaying || !isWriting || state.exportPausedByTab) {
             this.gainNode.gain.setTargetAtTime(0, now, 0.025);
             return;
           }
           if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
           const v = Math.min(1, Math.max(0.18, velocity / 22));
           this.filterNode.frequency.setTargetAtTime(2400 + v * 950, now, 0.03);
-          this.gainNode.gain.setTargetAtTime(0.032 * v, now, 0.02);
+          this.gainNode.gain.setTargetAtTime(0.035 * v, now, 0.02);
         },
       };
 
       /* =========================================================================
-       * 6. HELPERS & OFFSCREEN-CACHED BACKGROUND TEXTURE ENGINE (7 THEMES)
+       * 6. HELPERS & OFFSCREEN-CACHED BOARD TEXTURES (7 THEMES)
        * ========================================================================= */
       const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
       const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
@@ -748,11 +758,11 @@
         return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
       }
 
-      function fontString(family, size, weight = '600', italic = false) {
+      function fontString(family, size, weight = '600') {
         const isScript = family === 'Marck Script' || family === 'Dancing Script' || family === 'Caveat';
         const w = family === 'Marck Script' ? '400' : weight;
         const fallback = isScript ? 'cursive' : family === 'JetBrains Mono' ? 'monospace' : 'serif';
-        return `${italic ? 'italic ' : ''}${w} ${Math.round(size)}px "${family}", ${fallback}`;
+        return `${w} ${Math.round(size)}px "${family}", ${fallback}`;
       }
 
       function getBoardTexture(themeKey) {
@@ -767,14 +777,12 @@
         octx.fillRect(0, 0, W, H);
 
         if (themeKey === 'matte') {
-          // Matches flat matte-black charcoal screenshot with subtle edge depth
           const vig = octx.createRadialGradient(W * 0.5, H * 0.42, 180, W * 0.5, H * 0.5, H * 0.68);
           vig.addColorStop(0, '#272727');
           vig.addColorStop(0.75, '#222222');
           vig.addColorStop(1, '#191919');
           octx.fillStyle = vig;
           octx.fillRect(0, 0, W, H);
-          // Subtle inner matte frame
           octx.strokeStyle = 'rgba(255,255,255,0.04)';
           octx.lineWidth = 2;
           octx.strokeRect(24, 24, W - 48, H - 48);
@@ -786,15 +794,10 @@
           octx.fillStyle = grad;
           octx.fillRect(0, 0, W, H);
 
-          // Fine paper grain speckles
           octx.fillStyle = 'rgba(120, 88, 52, 0.045)';
           for (let i = 0; i < 1800; i++) {
-            const gx = ((i * 7919) % W);
-            const gy = ((i * 6271) % H);
-            octx.fillRect(gx, gy, 2, 2);
+            octx.fillRect((i * 7919) % W, (i * 6271) % H, 2, 2);
           }
-
-          // Subtle antique double border inside safe frame
           octx.strokeStyle = 'rgba(139, 105, 62, 0.25)';
           octx.lineWidth = 2;
           octx.strokeRect(36, 36, W - 72, H - 72);
@@ -813,7 +816,6 @@
           grad.addColorStop(1, '#f3ede2');
           octx.fillStyle = grad;
           octx.fillRect(0, 0, W, H);
-          // Delicate rubric red outer margin rule
           octx.strokeStyle = 'rgba(185, 28, 28, 0.24)';
           octx.lineWidth = 2;
           octx.strokeRect(40, 40, W - 80, H - 80);
@@ -849,22 +851,44 @@
       }
 
       /* =========================================================================
-       * 7. AUTO-WRAP & AUTO-PAGINATION SCRIPTURE LAYOUT ENGINE
+       * 7. PUNCTUATION-GLUED TOKENIZER & LINE-LEVEL AUTO-PAGINATION ENGINE
        * ========================================================================= */
       function parseInlineTokens(rawText) {
-        // Splits by *accent* phrases into word tokens preserving emphasis flag
         const parts = rawText.split(/(\*[^*]+\*)/g);
         const words = [];
+        let spaceBefore = true;
+
         for (const part of parts) {
           if (!part) continue;
           const isAccent = part.startsWith('*') && part.endsWith('*') && part.length > 2;
           const clean = isAccent ? part.slice(1, -1) : part;
-          const splitWords = clean.trim().split(/\s+/).filter(Boolean);
-          for (const w of splitWords) {
-            words.push({ text: w, accent: isAccent });
+          const trimmed = clean.trim();
+          if (trimmed) {
+            trimmed.split(/\s+/).filter(Boolean).forEach((w, i) => {
+              words.push({
+                text: w,
+                accent: isAccent,
+                glue: i === 0 && !spaceBefore && !/^\s/.test(clean),
+              });
+            });
           }
+          spaceBefore = /\s$/.test(clean);
         }
         return words;
+      }
+
+      // Group glued tokens (e.g., ¿ + *Dónde* + ? or *light* + ,) into atomic wrap clusters
+      // so punctuation is never orphaned onto a new line.
+      function groupIntoClusters(words) {
+        const clusters = [];
+        for (const w of words) {
+          if (w.glue && clusters.length > 0) {
+            clusters[clusters.length - 1].push(w);
+          } else {
+            clusters.push([w]);
+          }
+        }
+        return clusters;
       }
 
       function parseVersesFromText(text) {
@@ -880,28 +904,33 @@
         const p = prof();
         const books = getBooks();
         const bookObj = books[p.bookIdx] || books[0];
-        const endV = Math.max(p.startVerse, p.startVerse + p.verseCount - 1);
-        const refRange = p.verseCount > 1 ? `${p.chapter}:${p.startVerse}–${endV}` : `${p.chapter}:${p.startVerse}`;
+        const verses = parseVersesFromText(p.versesText);
+
+        // Derive actual displayed verse range from the parsed verses if numbered
+        const parsedNums = verses.map((v) => parseInt(v.num, 10)).filter((n) => !Number.isNaN(n));
+        const dispStart = parsedNums.length ? parsedNums[0] : p.startVerse;
+        const dispEnd = parsedNums.length ? parsedNums[parsedNums.length - 1] : Math.max(p.startVerse, p.endVerse || p.startVerse);
+        const refRange = dispEnd > dispStart ? `${p.chapter}:${dispStart}–${dispEnd}` : `${p.chapter}:${dispStart}`;
         const refLabel = `${bookObj.name} ${refRange}`;
         const epTag = `EP. ${String(p.ep).padStart(3, '0')}`;
 
-        const verses = parseVersesFromText(p.versesText);
-        const baseFontSize = p.fontSize || 40;
+        const baseFontSize = p.fontSize || 38;
         const isScript = p.bodyFont === 'Marck Script' || p.bodyFont === 'Dancing Script' || p.bodyFont === 'Caveat';
         const effectiveSize = isScript ? Math.round(baseFontSize * 1.15) : baseFontSize;
         const lineHeight = Math.round(effectiveSize * 1.44);
-        const verseGap = Math.round(effectiveSize * 0.72);
+        const verseGap = Math.round(effectiveSize * 0.65);
         const maxW = SAFE.right - SAFE.textLeft - 12;
 
-        // Pre-wrap every verse into visual lines with exact X measurements
+        // 1. Wrap every verse into visual lines using atomic glued clusters
+        const visualLines = []; // { verseIdx, verseLabel, isFirstLineOfVerse, isLastLineOfVerse, segments }
         ctx.save();
-        const wrappedVerses = verses.map((v, vIdx) => {
+        verses.forEach((v, vIdx) => {
           const words = parseInlineTokens(v.body);
+          const clusters = groupIntoClusters(words);
           const lines = [];
           let curSegments = [];
           let curX = 0;
 
-          // Verse number prefix on first line
           if (v.num) {
             const numSz = Math.round(effectiveSize * 0.72);
             ctx.font = fontString(p.headerFont, numSz, '700');
@@ -914,80 +943,95 @@
           ctx.font = fontString(p.bodyFont, effectiveSize, '600');
           const spaceW = ctx.measureText(' ').width;
 
-          for (const word of words) {
-            ctx.font = fontString(p.bodyFont, effectiveSize, word.accent ? '700' : '600');
-            const wWidth = ctx.measureText(word.text).width;
-            const addSpace = curSegments.length > 0 && !curSegments[curSegments.length - 1].isNum ? spaceW : 0;
+          for (const cluster of clusters) {
+            let clusterW = 0;
+            const measured = cluster.map((tok) => {
+              ctx.font = fontString(p.bodyFont, effectiveSize, tok.accent ? '700' : '600');
+              const tw = ctx.measureText(tok.text).width;
+              clusterW += tw;
+              return { tok, tw };
+            });
 
-            if (curX + addSpace + wWidth > maxW && curSegments.length > 0) {
+            const needsSpace = curSegments.length > 0 && !curSegments[curSegments.length - 1].isNum;
+            const addSpace = needsSpace ? spaceW : 0;
+
+            if (curX + addSpace + clusterW > maxW && curSegments.length > 0) {
               lines.push(curSegments);
-              curSegments = [{ text: word.text, xOffset: 0, w: wWidth, accent: word.accent, size: effectiveSize }];
-              curX = wWidth;
-            } else {
-              // Merge adjacent segments with same accent flag for smoother pen glide
+              curSegments = [];
+              curX = 0;
+            }
+
+            measured.forEach(({ tok, tw }, idx) => {
               const prev = curSegments[curSegments.length - 1];
-              if (prev && !prev.isNum && prev.accent === word.accent) {
-                prev.text += ' ' + word.text;
+              const insertSpace = idx === 0 && !tok.glue && prev && !prev.isNum;
+              if (prev && !prev.isNum && prev.accent === tok.accent) {
+                prev.text += (insertSpace ? ' ' : '') + tok.text;
+                ctx.font = fontString(p.bodyFont, effectiveSize, prev.accent ? '700' : '600');
                 prev.w = ctx.measureText(prev.text).width;
                 curX = prev.xOffset + prev.w;
               } else {
-                const startX = curX + addSpace;
-                curSegments.push({ text: word.text, xOffset: startX, w: wWidth, accent: word.accent, size: effectiveSize });
-                curX = startX + wWidth;
+                const startX = curX + (insertSpace ? spaceW : 0);
+                curSegments.push({ text: tok.text, xOffset: startX, w: tw, accent: tok.accent, size: effectiveSize });
+                curX = startX + tw;
               }
-            }
+            });
           }
-          if (curSegments.length) lines.push(curSegments);
 
-          return {
-            label: v.num ? `V.${v.num}` : `Line ${vIdx + 1}`,
-            lines,
-            height: lines.length * lineHeight,
-          };
+          if (curSegments.length) lines.push(curSegments);
+          lines.forEach((segs, lIdx) => {
+            visualLines.push({
+              verseIdx: vIdx,
+              verseLabel: v.num ? `V.${v.num}` : `L${vIdx + 1}`,
+              isFirstLineOfVerse: lIdx === 0,
+              isLastLineOfVerse: lIdx === lines.length - 1,
+              segments: segs,
+            });
+          });
         });
         ctx.restore();
 
-        // Paginate wrapped verses into slides strictly above SAFE.bottom (1410)
+        // 2. LINE-LEVEL pagination strictly above SAFE.bottom (1410) so even huge verses never overflow!
         const hasHook = Boolean(p.hookTitle && p.hookTitle.trim());
+        const hasCta = Boolean(p.ctaLine && p.ctaLine.trim());
         const firstSlideStartY = hasHook ? 298 : 228;
         const otherSlideStartY = 228;
-        const ctaReserve = p.ctaLine && p.ctaLine.trim() ? 92 : 24;
+        const ctaHeightReserve = hasCta ? 86 : 20;
 
         const pageBuckets = [];
         let bucket = [];
         let yCursor = firstSlideStartY;
 
-        for (let i = 0; i < wrappedVerses.length; i++) {
-          const wv = wrappedVerses[i];
-          const isLastVerse = i === wrappedVerses.length - 1;
-          const maxAllowedY = SAFE.bottom - (isLastVerse ? ctaReserve : 32);
+        for (let i = 0; i < visualLines.length; i++) {
+          const vl = visualLines[i];
+          const isFinalLineOverall = i === visualLines.length - 1;
+          const bottomLimit = SAFE.bottom - (isFinalLineOverall ? ctaHeightReserve : 28);
 
-          if (bucket.length > 0 && yCursor + wv.height > maxAllowedY) {
-            pageBuckets.push(bucket);
+          if (bucket.length > 0 && yCursor + lineHeight > bottomLimit) {
+            pageBuckets.push({ lines: bucket, endY: yCursor });
             bucket = [];
             yCursor = otherSlideStartY;
           }
 
-          bucket.push({ wv, startY: yCursor });
-          yCursor += wv.height + verseGap;
+          bucket.push({ vl, topY: yCursor });
+          yCursor += lineHeight + (vl.isLastLineOfVerse ? verseGap : 0);
         }
-        if (bucket.length) pageBuckets.push(bucket);
-        if (!pageBuckets.length) pageBuckets.push([]);
+        if (bucket.length) pageBuckets.push({ lines: bucket, endY: yCursor });
+        if (!pageBuckets.length) pageBuckets.push({ lines: [], endY: firstSlideStartY });
 
-        // Convert each page bucket into timed animation items
+        // 3. Convert page buckets into timed animation slides
         const slides = [];
         let globalT = 0;
 
-        pageBuckets.forEach((b, sIdx) => {
+        pageBuckets.forEach((page, sIdx) => {
           const items = [];
           const steps = [];
           let cursor = sIdx === 0 ? 0.30 : 0.45;
           const isFirst = sIdx === 0;
           const isLast = sIdx === pageBuckets.length - 1;
 
-          // Optional Hook Title on Slide 1
           if (isFirst && hasHook) {
             steps.push({ label: 'Title', localTime: cursor });
+            const hookDur = Math.min(1.6, Math.max(0.65, p.hookTitle.trim().length * 0.045));
             items.push({
               type: 'hookTitle',
               text: p.hookTitle.trim(),
@@ -995,9 +1039,9 @@
               y: 222,
               size: 34,
               t0: cursor,
-              dur: Math.min(1.6, Math.max(0.65, p.hookTitle.trim().length * 0.045)),
+              dur: hookDur,
             });
-            cursor += items[items.length - 1].dur + 0.16;
+            cursor += hookDur + 0.16;
             items.push({
               type: 'divider',
               x1: SAFE.textLeft,
@@ -1009,35 +1053,36 @@
             cursor += 0.44;
           }
 
-          // Verse lines
-          b.forEach(({ wv, startY }) => {
-            steps.push({ label: wv.label, localTime: cursor });
-            wv.lines.forEach((segs, lIdx) => {
-              const baselineY = startY + (lIdx + 1) * lineHeight - Math.round(lineHeight * 0.25);
-              segs.forEach((seg) => {
-                const dur = seg.isNum ? 0.22 : Math.max(0.24, seg.text.length * 0.042);
-                items.push({
-                  type: 'segment',
-                  text: seg.text,
-                  x: SAFE.textLeft + seg.xOffset,
-                  y: baselineY,
-                  w: seg.w,
-                  size: seg.size,
-                  isNum: !!seg.isNum,
-                  accent: !!seg.accent,
-                  t0: cursor,
-                  dur,
-                });
-                cursor += dur;
+          let lastSteppedVerse = -1;
+          page.lines.forEach(({ vl, topY }, idxOnSlide) => {
+            if (vl.verseIdx !== lastSteppedVerse) {
+              const suffix = !vl.isFirstLineOfVerse ? ' (cont.)' : '';
+              steps.push({ label: vl.verseLabel + suffix, localTime: cursor });
+              lastSteppedVerse = vl.verseIdx;
+            }
+            const baselineY = topY + lineHeight - Math.round(lineHeight * 0.25);
+            vl.segments.forEach((seg) => {
+              const dur = seg.isNum ? 0.22 : Math.max(0.22, seg.text.length * 0.040);
+              items.push({
+                type: 'segment',
+                text: seg.text,
+                x: SAFE.textLeft + seg.xOffset,
+                y: baselineY,
+                w: seg.w,
+                size: seg.size,
+                isNum: !!seg.isNum,
+                accent: !!seg.accent,
+                t0: cursor,
+                dur,
               });
-              cursor += 0.06;
+              cursor += dur;
             });
-            cursor += 0.28;
+            cursor += vl.isLastLineOfVerse ? 0.26 : 0.06;
+            if (idxOnSlide === page.lines.length - 1) cursor += 0.05;
           });
 
-          // End-of-Short CTA on final slide (strictly above y=1410)
-          if (isLast && p.ctaLine && p.ctaLine.trim()) {
-            const ctaY = Math.min(SAFE.bottom - 34, Math.max(yCursor + 34, 1280));
+          if (isLast && hasCta) {
+            const ctaY = Math.min(SAFE.bottom - 24, Math.max(page.endY + 34, 1290));
             items.push({
               type: 'cta',
               text: p.ctaLine.trim(),
@@ -1088,7 +1133,6 @@
         const refW = SAFE.right - leftX - epW - gap - 6;
 
         ctx.save();
-        // Left Episode Pill
         ctx.fillStyle = pal.badgeBg;
         ctx.strokeStyle = accentHex;
         ctx.lineWidth = 2.4;
@@ -1103,7 +1147,6 @@
         ctx.textBaseline = 'middle';
         ctx.fillText(slide.epTag, leftX + epW / 2, y + h / 2 + 1);
 
-        // Right Reference Pill (Book + Chapter:Verses + Slide indicator if multi-slide)
         const rx = leftX + epW + gap;
         ctx.fillStyle = pal.badgeBg;
         ctx.strokeStyle = pal.badgeBorder;
@@ -1114,13 +1157,19 @@
         ctx.stroke();
 
         const slideSuffix = slide.totalSlides > 1 ? `  (${slide.index + 1}/${slide.totalSlides})` : '';
-        ctx.font = fontString(p.headerFont, 24, '700');
+        const refStr = slide.refLabel.toUpperCase() + slideSuffix;
+        let refFontSz = 24;
+        ctx.font = fontString(p.headerFont, refFontSz, '700');
+        while (ctx.measureText(refStr).width > refW - 26 && refFontSz > 15) {
+          refFontSz -= 1;
+          ctx.font = fontString(p.headerFont, refFontSz, '700');
+        }
         ctx.fillStyle = pal.ink;
-        ctx.fillText(slide.refLabel.toUpperCase() + slideSuffix, rx + refW / 2, y + h / 2 + 1);
+        ctx.fillText(refStr, rx + refW / 2, y + h / 2 + 1);
         ctx.restore();
       }
 
-      function drawRevealedText(text, x, y, font, color, prog, glowColor = null) {
+      function drawRevealedText(text, x, y, font, color, prog) {
         if (prog <= 0) return null;
         const p = clamp01(prog);
         ctx.save();
@@ -1131,8 +1180,8 @@
         if (p < 1) {
           ctx.beginPath();
           const left = x - 12;
-          const top = y - 64;
-          const bottom = y + 28;
+          const top = y - 66;
+          const bottom = y + 30;
           ctx.moveTo(left, top);
           ctx.lineTo(x + revealW + 8, top);
           ctx.lineTo(x + revealW - 4, bottom);
@@ -1141,10 +1190,6 @@
           ctx.clip();
         }
 
-        if (glowColor) {
-          ctx.shadowColor = glowColor;
-          ctx.shadowBlur = 10;
-        }
         ctx.fillStyle = color;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'alphabetic';
@@ -1180,7 +1225,6 @@
         ctx.save();
         ctx.globalAlpha = alpha;
 
-        // Subtle ink sheen at nib contact
         if (lift < 0.15) {
           const glow = ctx.createRadialGradient(x, y, 1, x, y, 15);
           glow.addColorStop(0, inkHex);
@@ -1194,7 +1238,6 @@
           ctx.restore();
         }
 
-        // Cast shadow
         ctx.save();
         ctx.translate(x + 14 + liftPx * 0.9, y + 16 + liftPx * 0.85);
         ctx.rotate(angleRad + 0.14);
@@ -1204,17 +1247,14 @@
         ctx.fill();
         ctx.restore();
 
-        // Anchor precisely at writing tip (0,0)
         ctx.translate(x + liftPx * 0.35, y - liftPx);
         ctx.rotate(angleRad);
 
-        // Ink droplet tip
         ctx.fillStyle = inkHex;
         ctx.beginPath();
         ctx.arc(0, 0, 2.8, 0, Math.PI * 2);
         ctx.fill();
 
-        // Sculpted 18K Gold Fountain Nib
         const nibGrad = ctx.createLinearGradient(0, -8, 0, 8);
         nibGrad.addColorStop(0, '#fef08a');
         nibGrad.addColorStop(0.5, '#d4af37');
@@ -1229,7 +1269,6 @@
         ctx.closePath();
         ctx.fill();
 
-        // Nib slit & breather hole
         ctx.strokeStyle = '#422006';
         ctx.lineWidth = 1.2;
         ctx.beginPath();
@@ -1241,11 +1280,9 @@
         ctx.arc(19, 0, 1.8, 0, Math.PI * 2);
         ctx.fill();
 
-        // Gold collar ring
         ctx.fillStyle = nibGrad;
         ctx.fillRect(36, -8, 7, 16);
 
-        // Tapered black lacquer grip
         ctx.fillStyle = '#18181b';
         ctx.beginPath();
         ctx.moveTo(43, -8.5);
@@ -1255,11 +1292,9 @@
         ctx.closePath();
         ctx.fill();
 
-        // Accent gold band
         ctx.fillStyle = nibGrad;
         ctx.fillRect(96, -12.5, 10, 25);
 
-        // Deep obsidian lacquer barrel
         const barrelGrad = ctx.createLinearGradient(0, -13, 0, 13);
         barrelGrad.addColorStop(0, '#3f3f46');
         barrelGrad.addColorStop(0.45, '#18181b');
@@ -1269,16 +1304,13 @@
         ctx.roundRect(106, -12.5, 160, 25, [2, 11, 11, 2]);
         ctx.fill();
 
-        // Specular highlight
         ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
         ctx.fillRect(114, -8.5, 136, 3.2);
 
-        // Gold pocket clip
         ctx.fillStyle = nibGrad;
         ctx.beginPath();
         ctx.roundRect(174, -17.5, 80, 5.2, 2.5);
         ctx.fill();
-
         ctx.restore();
       }
 
@@ -1336,7 +1368,6 @@
           ctx.fillText(b.label, btnX, b.y + 55);
         });
 
-        // Bottom mock channel bar
         ctx.fillStyle = 'rgba(15, 23, 42, 0.40)';
         ctx.beginPath();
         ctx.roundRect(48, 1515, 815, 260, 24);
@@ -1359,7 +1390,7 @@
       }
 
       /* =========================================================================
-       * 9. MASTER SCENE RENDERER & SMOOTH PAGE-SLIDE TRANSITIONS
+       * 9. MASTER RENDERER
        * ========================================================================= */
       function renderSlide(slide, localT, pal, accentHex) {
         const p = prof();
@@ -1375,8 +1406,7 @@
           let tip = null;
 
           if (item.type === 'hookTitle') {
-            const fnt = fontString(p.headerFont, item.size, '700');
-            tip = drawRevealedText(item.text, item.x, item.y, fnt, accentHex, prog, pal.isDark ? accentHex : null);
+            tip = drawRevealedText(item.text, item.x, item.y, fontString(p.headerFont, item.size, '700'), accentHex, prog);
           } else if (item.type === 'divider') {
             tip = drawOrnamentalDivider(item, prog, accentHex);
           } else if (item.type === 'segment') {
@@ -1385,8 +1415,7 @@
             const fnt = item.isNum
               ? fontString(p.headerFont, item.size, '700')
               : fontString(p.bodyFont, item.size, item.accent ? '700' : '600');
-            const glow = pal.isDark && (item.accent || p.fullAccent) ? 'rgba(0,0,0,0)' : null;
-            tip = drawRevealedText(item.text, item.x, item.y, fnt, col, prog, glow);
+            tip = drawRevealedText(item.text, item.x, item.y, fnt, col, prog);
           } else if (item.type === 'cta') {
             ctx.save();
             ctx.globalAlpha = easeOutCubic(prog);
@@ -1496,71 +1525,161 @@
       }
 
       /* =========================================================================
-       * 10. PUBLIC API FETCHER (EN: bible-api.com | ES: bolls.life)
+       * 10. TRANSACTIONAL CHAPTER FETCHER, BUFFER SLICER & AUTO-ROLLOVER
        * ========================================================================= */
-      async function fetchVersesFromApi() {
+      function parseChapterBufferText(raw) {
+        const lines = raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+        const out = [];
+        lines.forEach((line, i) => {
+          const m = line.match(/^(\d{1,3})[\s.:–-]+(.+)$/);
+          if (m) out.push({ verse: parseInt(m[1], 10), text: m[2].trim() });
+          else out.push({ verse: i + 1, text: line });
+        });
+        return out;
+      }
+
+      async function getEnglishChapterVerses(bookName, chapter, translation) {
+        const cacheKey = `${translation}|${bookName}|${chapter}`;
+        if (chapterApiCache.has(cacheKey)) return chapterApiCache.get(cacheKey);
+
+        const url = `https://bible-api.com/${encodeURIComponent(`${bookName} ${chapter}`)}?translation=${encodeURIComponent(translation)}`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (!data.verses || !data.verses.length) throw new Error('Chapter returned no verses.');
+
+        const normalized = data.verses.map((v) => ({
+          verse: Number(v.verse),
+          text: String(v.text || '').replace(/\s+/g, ' ').trim(),
+        }));
+        chapterApiCache.set(cacheKey, normalized);
+        return normalized;
+      }
+
+      function computeAccurateCta(books, bookIdx, chapter, lastReturnedVerse, chapterMaxVerse, count, isEn) {
+        const prefix = isEn ? 'Next' : 'Siguiente';
+        if (lastReturnedVerse < chapterMaxVerse) {
+          const nStart = lastReturnedVerse + 1;
+          const nEnd = Math.min(chapterMaxVerse, nStart + count - 1);
+          const range = nEnd > nStart ? `${nStart}–${nEnd}` : `${nStart}`;
+          return `${prefix}: ${books[bookIdx].name} ${chapter}:${range} →`;
+        }
+        // End of chapter -> point accurately to next chapter or next book
+        if (chapter < books[bookIdx].ch) {
+          return `${prefix}: ${books[bookIdx].name} ${chapter + 1}:1 →`;
+        }
+        if (bookIdx + 1 < books.length) {
+          return `${prefix}: ${books[bookIdx + 1].name} 1:1 →`;
+        }
+        return isEn ? 'End of Bible Sequence ✓' : 'Fin de la Secuencia Bíblica ✓';
+      }
+
+      /**
+       * Transactionally loads a target (bookIdx, chapter, startVerse, count, ep).
+       * Never mutates profile state unless verses are actually found!
+       */
+      async function loadPassageTransactional(target) {
         const p = prof();
         const books = getBooks();
-        const bookObj = books[p.bookIdx] || books[0];
-        const ch = Math.max(1, parseInt(p.chapter, 10) || 1);
-        const startV = Math.max(1, parseInt(p.startVerse, 10) || 1);
-        const count = Math.max(1, parseInt(p.verseCount, 10) || 5);
-        const endV = startV + count - 1;
+        const isEn = state.activeChannel === 'en_prot';
+        const useBuffer = !isEn || p.translation === 'buffer';
 
-        showToast(`Fetching ${bookObj.name} ${ch}:${startV}–${endV}...`, true, 'bg-sky-400');
+        let { bookIdx, chapter, startVerse, count, ep } = target;
+
+        if (bookIdx >= books.length) {
+          showToast('Reached the end of the canon!', false, 'bg-emerald-400');
+          return false;
+        }
 
         try {
-          let lines = [];
+          let chapterVerses = [];
 
-          if (state.activeChannel === 'en_prot') {
-            const url = `https://bible-api.com/${encodeURIComponent(`${bookObj.name} ${ch}:${startV}-${endV}`)}?translation=${encodeURIComponent(p.translation)}`;
-            const res = await fetch(url);
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            const data = await res.json();
-            if (!data.verses || !data.verses.length) throw new Error('No verses returned for this range.');
-            lines = data.verses.map((v) => `${v.verse} ${v.text.replace(/\s+/g, ' ').trim()}`);
-          } else {
-            // Spanish public API via bolls.life (supports RV1960, NVI, BTX3, BLPH, etc.)
-            const url = `https://bolls.life/get-chapter/${encodeURIComponent(p.translation)}/${bookObj.id}/${ch}/`;
-            const res = await fetch(url);
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            const data = await res.json();
-            if (!Array.isArray(data) || !data.length) {
-              throw new Error(bookObj.deut
-                ? 'This API translation may not include this Deuterocanonical book—paste verses directly below.'
-                : 'No verses found for this chapter.');
+          if (useBuffer) {
+            chapterVerses = Array.isArray(p.chapterBuffer) ? p.chapterBuffer : [];
+            if (!chapterVerses.length) {
+              showToast(
+                isEn
+                  ? 'Chapter Buffer is empty. Switch Source to WEB/KJV or load a chapter .txt.'
+                  : 'Chapter Buffer vacío. Carga o pega un capítulo católico arriba.',
+                false,
+                'bg-amber-400'
+              );
+              return false;
             }
-            const filtered = data.filter((v) => v.verse >= startV && v.verse <= endV);
-            if (!filtered.length) throw new Error('Verse range exceeds chapter length.');
-            lines = filtered.map((v) => {
-              const clean = String(v.text || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
-              return `${v.verse} ${clean}`;
-            });
+            const maxV = chapterVerses[chapterVerses.length - 1].verse;
+            if (startVerse > maxV) {
+              showToast(
+                isEn
+                  ? `Finished buffered chapter (${books[bookIdx].name} ${chapter}). Load Chapter ${chapter + 1} into buffer.`
+                  : `Terminaste ${books[bookIdx].name} ${chapter}. Carga el capítulo ${chapter + 1} en el buffer.`,
+                false,
+                'bg-amber-400'
+              );
+              return false;
+            }
+          } else {
+            showToast(`Fetching ${books[bookIdx].name} ${chapter}...`, true, 'bg-sky-400');
+            chapterVerses = await getEnglishChapterVerses(books[bookIdx].name, chapter, p.translation);
+            const maxV = chapterVerses[chapterVerses.length - 1].verse;
+
+            // Automatic rollover if startVerse is past the end of this chapter!
+            if (startVerse > maxV) {
+              if (chapter < books[bookIdx].ch) {
+                chapter += 1;
+                startVerse = 1;
+              } else if (bookIdx + 1 < books.length) {
+                bookIdx += 1;
+                chapter = 1;
+                startVerse = 1;
+              } else {
+                showToast('Reached the final verse of Revelation!', false, 'bg-emerald-400');
+                return false;
+              }
+              showToast(`Rolling over to ${books[bookIdx].name} ${chapter}:1...`, true, 'bg-sky-400');
+              chapterVerses = await getEnglishChapterVerses(books[bookIdx].name, chapter, p.translation);
+            }
           }
 
-          p.versesText = lines.join('\n');
-          const nextStart = endV + 1;
-          const nextEnd = nextStart + count - 1;
-          p.ctaLine = state.activeChannel === 'en_prot'
-            ? `Next: ${bookObj.name} ${ch}:${nextStart}–${nextEnd} →`
-            : `Siguiente: ${bookObj.name} ${ch}:${nextStart}–${nextEnd} →`;
+          const endTarget = startVerse + count - 1;
+          const sliced = chapterVerses.filter((v) => v.verse >= startVerse && v.verse <= endTarget);
+          if (!sliced.length) {
+            throw new Error(`No verses found starting at verse ${startVerse}.`);
+          }
 
-          els.versesTextarea.value = p.versesText;
-          els.ctaInput.value = p.ctaLine;
+          const actualStart = sliced[0].verse;
+          const actualEnd = sliced[sliced.length - 1].verse;
+          const chapterMax = chapterVerses[chapterVerses.length - 1].verse;
+
+          // COMMIT ONLY ON SUCCESS
+          p.ep = ep;
+          p.bookIdx = bookIdx;
+          p.chapter = chapter;
+          p.startVerse = actualStart;
+          p.endVerse = actualEnd;
+          p.verseCount = count;
+          p.versesText = sliced.map((v) => `${v.verse} ${v.text}`).join('\n');
+          p.ctaLine = computeAccurateCta(books, bookIdx, chapter, actualEnd, chapterMax, count, isEn);
+
+          populateChannelDropdowns();
           saveProfiles();
           state.currentTime = 0;
           state.isPlaying = true;
           syncPlayButton();
           buildSlidesFromProfile();
-          showToast(`Loaded ${lines.length} verses (${bookObj.name} ${ch}:${startV}–${endV})!`, false, 'bg-emerald-400');
+
+          const rangeTxt = actualEnd > actualStart ? `${actualStart}–${actualEnd}` : `${actualStart}`;
+          showToast(`Loaded EP.${String(ep).padStart(3, '0')} • ${books[bookIdx].name} ${chapter}:${rangeTxt}`, false, 'bg-emerald-400');
+          return true;
         } catch (err) {
-          console.error('API Fetch error:', err);
-          showToast(`Fetch failed (${err.message}). Paste verses directly in the box.`, false, 'bg-rose-500');
+          console.error('Passage load error:', err);
+          // Notice: profile state was NEVER mutated on error!
+          showToast(`Fetch failed (${err.message}). Current verses kept untouched.`, false, 'bg-rose-500');
+          return false;
         }
       }
 
       /* =========================================================================
-       * 11. UI WIRING, STEP PILLS & 30FPS VIDEO EXPORT
+       * 11. UI BINDINGS, LOCKING DURING EXPORT & 30FPS AUDIO+VIDEO EXPORT
        * ========================================================================= */
       const els = {
         bookSelect: document.getElementById('bookSelect'),
@@ -1570,7 +1689,15 @@
         countSelect: document.getElementById('countSelect'),
         transSelect: document.getElementById('transSelect'),
         canonBadge: document.getElementById('canonBadge'),
+        catholicNotice: document.getElementById('catholicNotice'),
+        chapterBufferStatus: document.getElementById('chapterBufferStatus'),
+        importChapterInput: document.getElementById('importChapterInput'),
+        togglePasteChapterBtn: document.getElementById('togglePasteChapterBtn'),
+        pasteChapterPanel: document.getElementById('pasteChapterPanel'),
+        chapterBufferTextarea: document.getElementById('chapterBufferTextarea'),
+        saveChapterBufferBtn: document.getElementById('saveChapterBufferBtn'),
         fetchApiBtn: document.getElementById('fetchApiBtn'),
+        fetchBtnLabel: document.getElementById('fetchBtnLabel'),
         nextQueueBtn: document.getElementById('nextQueueBtn'),
         hookInput: document.getElementById('hookInput'),
         ctaInput: document.getElementById('ctaInput'),
@@ -1616,19 +1743,33 @@
       function showToast(msg, persistent = false, dotColor = 'bg-amber-400') {
         clearTimeout(toastTimer);
         els.toastText.textContent = msg;
-        els.toastDot.className = `w-2.5 h-2.5 rounded-full ${dotColor} animate-pulse`;
+        els.toastDot.className = `w-2.5 h-2.5 rounded-full ${dotColor} animate-pulse shrink-0`;
         els.toastBanner.classList.remove('hidden');
-        if (!persistent) toastTimer = setTimeout(() => els.toastBanner.classList.add('hidden'), 3600);
+        if (!persistent) toastTimer = setTimeout(() => els.toastBanner.classList.add('hidden'), 3800);
+      }
+
+      // Lock ALL editing/playback/style controls during active recording so video cannot be altered mid-export
+      function setStudioControlsLocked(locked) {
+        document.querySelectorAll('.lockable, .accent-swatch, .step-pill').forEach((el) => {
+          if ('disabled' in el) el.disabled = locked;
+          el.classList.toggle('studio-locked', locked);
+        });
+        [els.exportBtnTop, els.exportBtnSide].forEach((b) => {
+          b.disabled = locked;
+          b.classList.toggle('opacity-50', locked);
+          b.classList.toggle('cursor-not-allowed', locked);
+        });
       }
 
       function detectBestExportMime() {
         if (typeof MediaRecorder === 'undefined') return { mime: '', ext: 'webm' };
         const candidates = [
-          'video/mp4;codecs=avc1.42E01E',
-          'video/mp4;codecs=avc1',
+          'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+          'video/mp4;codecs=avc1,mp4a.40.2',
           'video/mp4',
+          'video/webm;codecs=vp9,opus',
+          'video/webm;codecs=vp8,opus',
           'video/webm;codecs=vp9',
-          'video/webm;codecs=vp8',
           'video/webm',
         ];
         const mime = candidates.find((m) => MediaRecorder.isTypeSupported(m)) || '';
@@ -1637,31 +1778,41 @@
 
       els.exportFormatBadge.textContent = detectBestExportMime().ext.toUpperCase();
 
+      function updateBufferStatusLabel() {
+        const buf = prof().chapterBuffer || [];
+        els.chapterBufferStatus.textContent = buf.length
+          ? `Chapter Buffer: ${buf.length} verses ready (V.${buf[0].verse}–${buf[buf.length - 1].verse})`
+          : 'Chapter Buffer: empty';
+      }
+
       function populateChannelDropdowns() {
         const p = prof();
         const books = getBooks();
+        const isEn = state.activeChannel === 'en_prot';
+
         els.bookSelect.innerHTML = books
           .map((b, i) => `<option value="${i}">${i + 1}. ${b.name}${b.deut ? ' (Deut.)' : ''}</option>`)
           .join('');
         els.bookSelect.value = String(Math.min(p.bookIdx, books.length - 1));
 
-        const transOptions = state.activeChannel === 'en_prot'
+        const transOptions = isEn
           ? [
               { v: 'web', l: 'WEB (Public Domain)' },
               { v: 'kjv', l: 'KJV (Classic)' },
               { v: 'bbe', l: 'BBE (Simple English)' },
+              { v: 'buffer', l: 'Local Chapter Buffer' },
             ]
           : [
-              { v: 'BLPH', l: 'BLPH (Spanish)' },
-              { v: 'RV1960', l: 'RV1960 (Bolls)' },
-              { v: 'NVI', l: 'NVI (Bolls)' },
-              { v: 'JBS', l: 'JBS (Jubilee ES)' },
+              { v: 'buffer', l: 'Verified Catholic Buffer' },
             ];
         els.transSelect.innerHTML = transOptions.map((o) => `<option value="${o.v}">${o.l}</option>`).join('');
         if (!transOptions.some((o) => o.v === p.translation)) p.translation = transOptions[0].v;
         els.transSelect.value = p.translation;
 
-        els.canonBadge.textContent = state.activeChannel === 'en_prot' ? 'EN • 66 Books' : 'ES • 73 Books';
+        els.canonBadge.textContent = isEn ? 'EN • 66 Books' : 'ES • 73 Books';
+        els.catholicNotice.classList.toggle('hidden', isEn);
+        els.fetchBtnLabel.textContent = (!isEn || p.translation === 'buffer') ? 'Slice from Buffer' : 'Fetch from API';
+
         els.epInput.value = p.ep;
         els.chapInput.value = p.chapter;
         els.startVInput.value = p.startVerse;
@@ -1673,6 +1824,7 @@
         els.bodyFontSelect.value = p.bodyFont;
         els.fontSizeSlider.value = p.fontSize;
         els.fontSizeVal.textContent = `${p.fontSize}px`;
+        updateBufferStatusLabel();
       }
 
       function buildAccentSwatches() {
@@ -1750,16 +1902,16 @@
         document.querySelectorAll('.channel-btn').forEach((b) => {
           const active = b.dataset.channel === state.activeChannel;
           b.className = active
-            ? 'channel-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 text-slate-950 shadow-sm transition-all'
-            : 'channel-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-200 transition-all';
+            ? 'channel-btn lockable px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 text-slate-950 shadow-sm transition-all'
+            : 'channel-btn lockable px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-200 transition-all';
         });
 
         document.querySelectorAll('.theme-btn').forEach((b) => {
           const active = b.dataset.theme === p.theme;
           const span = b.dataset.theme === 'sandstone' ? 'col-span-2 ' : '';
           b.className = active
-            ? `theme-btn ${span}px-2.5 py-2 text-xs font-semibold rounded-xl border bg-amber-500/20 border-amber-400 text-amber-300 transition-all`
-            : `theme-btn ${span}px-2.5 py-2 text-xs font-medium rounded-xl border bg-slate-800/70 border-slate-700/70 text-slate-300 hover:bg-slate-800 transition-all`;
+            ? `theme-btn lockable ${span}px-2.5 py-2 text-xs font-semibold rounded-xl border bg-amber-500/20 border-amber-400 text-amber-300 transition-all`
+            : `theme-btn lockable ${span}px-2.5 py-2 text-xs font-medium rounded-xl border bg-slate-800/70 border-slate-700/70 text-slate-300 hover:bg-slate-800 transition-all`;
         });
 
         const accObj = ACCENTS.find((a) => a.key === p.accent) || ACCENTS[0];
@@ -1773,25 +1925,25 @@
         document.querySelectorAll('.speed-btn').forEach((b) => {
           const active = parseFloat(b.dataset.speed) === state.speed;
           b.className = active
-            ? 'speed-btn py-1 text-[11px] font-semibold rounded-lg bg-amber-500 text-slate-950 shadow-sm transition-all'
-            : 'speed-btn py-1 text-[11px] font-medium rounded-lg text-slate-400 hover:text-slate-200 transition-all';
+            ? 'speed-btn lockable py-1 text-[11px] font-semibold rounded-lg bg-amber-500 text-slate-950 shadow-sm transition-all'
+            : 'speed-btn lockable py-1 text-[11px] font-medium rounded-lg text-slate-400 hover:text-slate-200 transition-all';
         });
 
         document.querySelectorAll('.res-btn').forEach((b) => {
           const active = b.dataset.res === state.exportRes;
           b.className = active
-            ? 'res-btn py-1.5 text-xs font-semibold rounded-lg bg-amber-500 text-slate-950 shadow-sm transition-all'
-            : 'res-btn py-1.5 text-xs font-medium rounded-lg text-slate-400 hover:text-slate-200 transition-all';
+            ? 'res-btn lockable py-1.5 text-xs font-semibold rounded-lg bg-amber-500 text-slate-950 shadow-sm transition-all'
+            : 'res-btn lockable py-1.5 text-xs font-medium rounded-lg text-slate-400 hover:text-slate-200 transition-all';
         });
 
         els.fullAccentBtn.textContent = p.fullAccent ? 'All-Ink: ON' : 'All-Ink: OFF';
         els.fullAccentBtn.className = p.fullAccent
-          ? 'shrink-0 px-2.5 py-2 rounded-xl border text-[11px] font-semibold bg-amber-500/20 border-amber-400 text-amber-300 transition-all'
-          : 'shrink-0 px-2.5 py-2 rounded-xl border text-[11px] font-medium bg-slate-800/70 border-slate-700 text-slate-400 hover:text-slate-200 transition-all';
+          ? 'lockable shrink-0 px-2.5 py-2 rounded-xl border text-[11px] font-semibold bg-amber-500/20 border-amber-400 text-amber-300 transition-all'
+          : 'lockable shrink-0 px-2.5 py-2 rounded-xl border text-[11px] font-medium bg-slate-800/70 border-slate-700 text-slate-400 hover:text-slate-200 transition-all';
 
         const toggleStyle = (on, activeBg) => on
-          ? `w-full flex items-center justify-between px-3.5 py-2 rounded-xl border text-xs font-medium ${activeBg} transition-all`
-          : 'w-full flex items-center justify-between px-3.5 py-2 rounded-xl border text-xs font-medium bg-slate-800/60 border-slate-700/70 text-slate-400 hover:text-slate-200 transition-all';
+          ? `lockable w-full flex items-center justify-between px-3.5 py-2 rounded-xl border text-xs font-medium ${activeBg} transition-all`
+          : 'lockable w-full flex items-center justify-between px-3.5 py-2 rounded-xl border text-xs font-medium bg-slate-800/60 border-slate-700/70 text-slate-400 hover:text-slate-200 transition-all';
 
         els.penToggleBtn.className = toggleStyle(state.showPen, 'bg-amber-500/15 border-amber-400/50 text-amber-200');
         els.penToggleState.textContent = state.showPen ? 'ON' : 'OFF';
@@ -1812,7 +1964,7 @@
           : 'text-[11px] font-bold px-2 py-0.5 rounded-md bg-slate-700 text-slate-300';
       }
 
-      // Bindings
+      // Event listeners
       document.querySelectorAll('.channel-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           if (state.isExporting) return;
@@ -1827,7 +1979,8 @@
         });
       });
 
-      function onMetaChange(rebuild = true) {
+      function onMetaChange() {
+        if (state.isExporting) return;
         const p = prof();
         p.bookIdx = parseInt(els.bookSelect.value, 10) || 0;
         p.ep = Math.max(1, parseInt(els.epInput.value, 10) || 1);
@@ -1838,15 +1991,68 @@
         p.hookTitle = els.hookInput.value;
         p.ctaLine = els.ctaInput.value;
         p.versesText = els.versesTextarea.value;
+        els.fetchBtnLabel.textContent = (state.activeChannel === 'es_cath' || p.translation === 'buffer')
+          ? 'Slice from Buffer'
+          : 'Fetch from API';
         saveProfiles();
-        if (rebuild) buildSlidesFromProfile();
+        buildSlidesFromProfile();
       }
 
       [els.bookSelect, els.epInput, els.chapInput, els.startVInput, els.countSelect, els.transSelect].forEach((el) => {
-        el.addEventListener('change', () => onMetaChange(true));
+        el.addEventListener('change', onMetaChange);
       });
       [els.hookInput, els.ctaInput, els.versesTextarea].forEach((el) => {
-        el.addEventListener('input', () => onMetaChange(true));
+        el.addEventListener('input', onMetaChange);
+      });
+
+      els.togglePasteChapterBtn.addEventListener('click', () => {
+        els.pasteChapterPanel.classList.toggle('hidden');
+        els.pasteChapterPanel.classList.toggle('flex');
+      });
+
+      els.saveChapterBufferBtn.addEventListener('click', () => {
+        const parsed = parseChapterBufferText(els.chapterBufferTextarea.value);
+        if (!parsed.length) {
+          showToast('Paste at least one numbered verse first.', false, 'bg-amber-400');
+          return;
+        }
+        prof().chapterBuffer = parsed;
+        saveProfiles();
+        updateBufferStatusLabel();
+        els.pasteChapterPanel.classList.add('hidden');
+        els.pasteChapterPanel.classList.remove('flex');
+        loadPassageTransactional({
+          bookIdx: prof().bookIdx,
+          chapter: prof().chapter,
+          startVerse: parsed[0].verse,
+          count: prof().verseCount,
+          ep: prof().ep,
+        });
+      });
+
+      els.importChapterInput.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const parsed = parseChapterBufferText(String(reader.result || ''));
+          if (!parsed.length) {
+            showToast('File contained no readable verses.', false, 'bg-rose-500');
+            return;
+          }
+          prof().chapterBuffer = parsed;
+          saveProfiles();
+          updateBufferStatusLabel();
+          loadPassageTransactional({
+            bookIdx: prof().bookIdx,
+            chapter: prof().chapter,
+            startVerse: parsed[0].verse,
+            count: prof().verseCount,
+            ep: prof().ep,
+          });
+        };
+        reader.readAsText(file);
+        e.target.value = '';
       });
 
       els.importTxtInput.addEventListener('change', (e) => {
@@ -1855,7 +2061,7 @@
         const reader = new FileReader();
         reader.onload = () => {
           els.versesTextarea.value = String(reader.result || '').trim();
-          onMetaChange(true);
+          onMetaChange();
           state.currentTime = 0;
           state.isPlaying = true;
           syncPlayButton();
@@ -1865,16 +2071,34 @@
         e.target.value = '';
       });
 
-      els.fetchApiBtn.addEventListener('click', fetchVersesFromApi);
+      els.fetchApiBtn.addEventListener('click', () => {
+        if (state.isExporting) return;
+        const p = prof();
+        loadPassageTransactional({
+          bookIdx: p.bookIdx,
+          chapter: p.chapter,
+          startVerse: p.startVerse,
+          count: p.verseCount,
+          ep: p.ep,
+        });
+      });
 
+      // Transactional Done & Queue Next: computes next start from ACTUAL current end verse
       els.nextQueueBtn.addEventListener('click', () => {
         if (state.isExporting) return;
         const p = prof();
-        p.ep += 1;
-        p.startVerse += p.verseCount;
-        populateChannelDropdowns();
-        saveProfiles();
-        fetchVersesFromApi();
+        const parsedNums = parseVersesFromText(p.versesText)
+          .map((v) => parseInt(v.num, 10))
+          .filter((n) => !Number.isNaN(n));
+        const currentLastVerse = parsedNums.length ? parsedNums[parsedNums.length - 1] : (p.endVerse || p.startVerse + p.verseCount - 1);
+
+        loadPassageTransactional({
+          bookIdx: p.bookIdx,
+          chapter: p.chapter,
+          startVerse: currentLastVerse + 1,
+          count: p.verseCount,
+          ep: p.ep + 1,
+        });
       });
 
       document.querySelectorAll('.theme-btn').forEach((btn) => {
@@ -1889,16 +2113,19 @@
       });
 
       els.headerFontSelect.addEventListener('change', () => {
+        if (state.isExporting) return;
         prof().headerFont = els.headerFontSelect.value;
         saveProfiles();
         buildSlidesFromProfile();
       });
       els.bodyFontSelect.addEventListener('change', () => {
+        if (state.isExporting) return;
         prof().bodyFont = els.bodyFontSelect.value;
         saveProfiles();
         buildSlidesFromProfile();
       });
       els.fontSizeSlider.addEventListener('input', () => {
+        if (state.isExporting) return;
         const sz = parseInt(els.fontSizeSlider.value, 10);
         prof().fontSize = sz;
         els.fontSizeVal.textContent = `${sz}px`;
@@ -1906,6 +2133,7 @@
         buildSlidesFromProfile();
       });
       els.fullAccentBtn.addEventListener('click', () => {
+        if (state.isExporting) return;
         prof().fullAccent = !prof().fullAccent;
         saveProfiles();
         syncUI();
@@ -1951,37 +2179,50 @@
       });
 
       els.penToggleBtn.addEventListener('click', () => {
+        if (state.isExporting) return;
         state.showPen = !state.showPen;
         syncUI();
         renderFrame(state.currentTime);
       });
       els.safeZoneToggleBtn.addEventListener('click', () => {
+        if (state.isExporting) return;
         state.showSafeZone = !state.showSafeZone;
         syncUI();
         renderFrame(state.currentTime);
       });
       els.soundToggleBtn.addEventListener('click', () => {
+        if (state.isExporting) return;
         state.soundEnabled = !state.soundEnabled;
         if (state.soundEnabled) {
           penAudio.init();
-          showToast('Fountain Pen Scratch SFX enabled', false, 'bg-teal-400');
+          showToast('Pen Scratch SFX enabled (will be muxed into video export)', false, 'bg-teal-400');
         } else {
           penAudio.update(false, 0);
         }
         syncUI();
       });
 
-      // 30fps MediaRecorder Video Export
+      // 30fps MediaRecorder Video + Audio Export with Visibility-Change Freeze Guard
       let activeRecorder = null;
       let exportCancelled = false;
 
-      function setExportButtonsDisabled(disabled) {
-        [els.exportBtnTop, els.exportBtnSide].forEach((b) => {
-          b.disabled = disabled;
-          b.classList.toggle('opacity-50', disabled);
-          b.classList.toggle('cursor-not-allowed', disabled);
-        });
-      }
+      document.addEventListener('visibilitychange', () => {
+        if (!state.isExporting || !activeRecorder) return;
+        if (document.hidden) {
+          state.exportPausedByTab = true;
+          penAudio.update(false, 0);
+          if (activeRecorder.state === 'recording' && typeof activeRecorder.pause === 'function') {
+            try { activeRecorder.pause(); } catch {}
+          }
+        } else {
+          state.exportPausedByTab = false;
+          state.lastFrameTs = 0; // reset delta clock so there is no jump
+          if (activeRecorder.state === 'paused' && typeof activeRecorder.resume === 'function') {
+            try { activeRecorder.resume(); } catch {}
+          }
+          showToast('Resumed recording (keep tab visible until finished).', true, 'bg-rose-500');
+        }
+      });
 
       function startVideoExport() {
         if (state.isExporting) return;
@@ -2006,18 +2247,29 @@
             bitrate = 4500000;
           }
 
-          const stream = targetCanvas.captureStream(30);
+          const videoStream = targetCanvas.captureStream(30);
+          const audioTracks = penAudio.getExportAudioTracks();
+          const combinedStream = new MediaStream([
+            ...videoStream.getVideoTracks(),
+            ...audioTracks,
+          ]);
+
           const chunks = [];
-          activeRecorder = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: bitrate } : undefined);
+          activeRecorder = new MediaRecorder(
+            combinedStream,
+            mime ? { mimeType: mime, videoBitsPerSecond: bitrate } : undefined
+          );
           activeRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
 
           activeRecorder.onstop = () => {
             state.isExporting = false;
+            state.exportPausedByTab = false;
+            penAudio.update(false, 0);
             els.cancelExportBtn.classList.add('hidden');
             els.exportProgressWrap.classList.add('hidden');
             els.exportProgressBar.style.width = '0%';
-            setExportButtonsDisabled(false);
-            els.exportBtnLabel.textContent = 'Export Video (30fps)';
+            setStudioControlsLocked(false);
+            els.exportBtnLabel.textContent = 'Export Video (30fps + Audio)';
             renderFrame(state.currentTime);
 
             if (exportCancelled) {
@@ -2026,37 +2278,43 @@
             }
             const p = prof();
             const bookSlug = (getBooks()[p.bookIdx]?.name || 'scripture').toLowerCase().replace(/\s+/g, '_');
-            const endV = p.startVerse + p.verseCount - 1;
+            const parsedNums = parseVersesFromText(p.versesText).map((v) => parseInt(v.num, 10)).filter((n) => !Number.isNaN(n));
+            const sV = parsedNums.length ? parsedNums[0] : p.startVerse;
+            const eV = parsedNums.length ? parsedNums[parsedNums.length - 1] : (p.endVerse || p.startVerse);
+
             const blob = new Blob(chunks, { type: mime || 'video/webm' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `ep${String(p.ep).padStart(3, '0')}_${bookSlug}_${p.chapter}_${p.startVerse}-${endV}_${state.exportRes}.${ext}`;
+            a.download = `ep${String(p.ep).padStart(3, '0')}_${bookSlug}_${p.chapter}_${sV}-${eV}_${state.exportRes}.${ext}`;
             document.body.appendChild(a);
             a.click();
             a.remove();
             setTimeout(() => URL.revokeObjectURL(url), 4000);
-            showToast(`Exported .${ext.toUpperCase()} (${state.exportRes})!`, false, 'bg-emerald-400');
+            showToast(`Exported .${ext.toUpperCase()} (${state.exportRes}) with audio track!`, false, 'bg-emerald-400');
           };
 
           exportCancelled = false;
           state.isExporting = true;
+          state.exportPausedByTab = false;
           state.currentTime = 0;
+          state.lastFrameTs = 0;
           state.isPlaying = true;
           syncPlayButton();
-          setExportButtonsDisabled(true);
+          setStudioControlsLocked(true);
+
           els.exportBtnLabel.textContent = `Recording ${state.exportRes} (0%)...`;
           els.exportProgressWrap.classList.remove('hidden');
           els.exportProgressBar.style.width = '0%';
           els.cancelExportBtn.classList.remove('hidden');
-          showToast(`Recording 30fps ${state.exportRes} .${ext.toUpperCase()} (Safe-Zone hidden)...`, true, 'bg-rose-500');
+          showToast(`Recording 30fps ${state.exportRes} — keep tab visible (Safe-Zone hidden)...`, true, 'bg-rose-500');
 
           renderFrame(0);
           activeRecorder.start(200);
         } catch (err) {
           console.error('Export failed:', err);
           state.isExporting = false;
-          setExportButtonsDisabled(false);
+          setStudioControlsLocked(false);
           els.exportProgressWrap.classList.add('hidden');
           showToast('Could not start video recording.', false, 'bg-rose-500');
         }
@@ -2067,6 +2325,9 @@
       els.cancelExportBtn.addEventListener('click', () => {
         if (activeRecorder && activeRecorder.state !== 'inactive') {
           exportCancelled = true;
+          if (activeRecorder.state === 'paused' && typeof activeRecorder.resume === 'function') {
+            try { activeRecorder.resume(); } catch {}
+          }
           activeRecorder.stop();
         }
       });
@@ -2079,7 +2340,7 @@
         const dt = Math.min(0.05, (ts - state.lastFrameTs) / 1000);
         state.lastFrameTs = ts;
 
-        if (state.isPlaying) {
+        if (state.isPlaying && !state.exportPausedByTab) {
           state.currentTime += dt * (state.isExporting ? 1 : state.speed);
           if (state.currentTime >= state.totalDuration) {
             state.currentTime = state.totalDuration;
@@ -2095,9 +2356,9 @@
         els.scrubber.value = state.currentTime.toFixed(2);
         els.curTime.textContent = formatTime(state.currentTime);
 
-        if (state.isExporting && state.totalDuration > 0) {
+        if (state.isExporting && state.totalDuration > 0 && !state.exportPausedByTab) {
           const pct = Math.min(100, Math.round((state.currentTime / state.totalDuration) * 100));
-          els.toastText.textContent = `Recording 30fps ${state.exportRes} (Safe-Zone hidden) — ${pct}%...`;
+          els.toastText.textContent = `Recording 30fps ${state.exportRes} (keep tab visible) — ${pct}%...`;
           els.exportBtnLabel.textContent = `Recording (${pct}%)...`;
           els.exportProgressBar.style.width = `${pct}%`;
         }
@@ -2106,6 +2367,7 @@
       }
 
       window.addEventListener('keydown', (e) => {
+        if (state.isExporting) return;
         if (e.code === 'Space' && !['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(e.target.tagName)) {
           e.preventDefault();
           els.playPauseBtn.click();
@@ -2122,7 +2384,7 @@
             document.fonts.load('700 36px "Cinzel"'),
             document.fonts.load('600 40px "Lora"'),
             document.fonts.load('400 44px "Marck Script"'),
-            document.fonts.load('700 40px "JetBrains Mono"'),
+            document.fonts.load('700 38px "JetBrains Mono"'),
           ]);
         } catch (err) {
           console.warn('Font load fallback:', err);
